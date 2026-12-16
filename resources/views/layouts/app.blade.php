@@ -87,17 +87,7 @@
             </div>
 
             @foreach ($menu as $group => $items)
-                <div class="flex flex-col gap-1" data-menu-group>
-                    <button type="button" class="group-toggle flex items-center justify-between px-3 py-1.5 rounded text-muted hover:text-on-surface transition-colors duration-state-change" aria-expanded="true">
-                        <span class="sidebar-label font-label text-label-sm uppercase tracking-wider">{{ $group }}</span>
-                        <span class="sidebar-label material-symbols-outlined ms-16 transition-transform duration-state-change" aria-hidden="true">expand_more</span>
-                    </button>
-                    <div class="group-items flex flex-col gap-0.5 border-l border-outline-variant ml-4 pl-2">
-                        @foreach ($items as [$label, $icon, $route])
-                            @include('layouts.partials.nav-item', ['sub' => true])
-                        @endforeach
-                    </div>
-                </div>
+                @include('layouts.partials.nav-group')
             @endforeach
 
             <div class="flex flex-col gap-0.5 border-t border-outline-variant pt-3">
@@ -123,17 +113,7 @@
                 @include('layouts.partials.nav-item', ['label' => 'Laporan', 'icon' => 'bar_chart', 'route' => 'reports.index', 'sub' => false])
             </div>
 
-            <div class="flex flex-col gap-1 border-t border-outline-variant pt-3" data-menu-group>
-                <button type="button" class="group-toggle flex items-center justify-between px-3 py-1.5 rounded text-muted hover:text-on-surface transition-colors duration-state-change" aria-expanded="true">
-                    <span class="sidebar-label font-label text-label-sm uppercase tracking-wider">Pengaturan</span>
-                    <span class="sidebar-label material-symbols-outlined ms-16 transition-transform duration-state-change" aria-hidden="true">expand_more</span>
-                </button>
-                <div class="group-items flex flex-col gap-0.5 border-l border-outline-variant ml-4 pl-2">
-                    @foreach ($settingsMenu as [$label, $icon, $route])
-                        @include('layouts.partials.nav-item', ['sub' => true])
-                    @endforeach
-                </div>
-            </div>
+            @include('layouts.partials.nav-group', ['group' => 'Pengaturan', 'items' => $settingsMenu, 'class' => 'border-t border-outline-variant pt-3'])
         </nav>
 
         <div class="px-4 py-3 border-t border-outline-variant bg-surface-container-low flex items-center justify-between gap-2 shrink-0">

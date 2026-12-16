@@ -13,6 +13,8 @@ document.addEventListener('DOMContentLoaded', () => {
             toggleBtn.setAttribute('aria-expanded', String(!collapsed));
             toggleIcon.textContent = collapsed ? 'menu' : 'dock_to_left';
             labels.forEach((el) => el.classList.toggle('hidden', collapsed));
+            // Mode ikon: semua grup tampil (CSS), jadi item harus bisa diklik.
+            sidebar.querySelectorAll('.group-panel').forEach((p) => { p.inert = !collapsed && !p.classList.contains('is-open'); });
         };
         apply(localStorage.getItem('sidebar-collapsed') === '1');
         toggleBtn.addEventListener('click', () => {
@@ -24,12 +26,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('.group-toggle').forEach((btn) => {
         btn.addEventListener('click', () => {
-            const items = btn.closest('[data-menu-group]').querySelector('.group-items');
+            const panel = btn.closest('[data-menu-group]').querySelector('.group-panel');
             const icon = btn.querySelector('.material-symbols-outlined');
-            const expanded = btn.getAttribute('aria-expanded') === 'true';
-            btn.setAttribute('aria-expanded', String(!expanded));
-            items.classList.toggle('hidden', expanded);
-            icon?.classList.toggle('-rotate-90', expanded);
+            const open = btn.getAttribute('aria-expanded') !== 'true';
+            btn.setAttribute('aria-expanded', String(open));
+            panel.classList.toggle('is-open', open);
+            panel.inert = !open; // item di grup tertutup tidak bisa di-tab
+            icon?.classList.toggle('-rotate-90', !open);
         });
     });
 
