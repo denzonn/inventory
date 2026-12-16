@@ -10,6 +10,7 @@ use App\Http\Controllers\Concerns\BuildsItemRows;
 use App\Http\Requests\StockAdjustmentRequest;
 use App\Models\StockAdjustment;
 use App\Models\Warehouse;
+use App\Services\ApprovalService;
 use App\Services\BranchContext;
 use App\Services\StockAdjustmentService;
 use App\Services\StockService;
@@ -21,7 +22,7 @@ class StockAdjustmentController extends Controller
 {
     use BuildsItemRows;
 
-    public function __construct(private StockAdjustmentService $documents, private StockService $stock) {}
+    public function __construct(private StockAdjustmentService $documents, private StockService $stock, private ApprovalService $approvals) {}
 
     public function index(Request $request)
     {
@@ -70,7 +71,6 @@ class StockAdjustmentController extends Controller
 
     public function store(StockAdjustmentRequest $request)
     {
-        $this->authorizePost($request);
         $doc = $this->documents->save($request->direction(), $request->validated(), null, $request->file('photo'));
 
         return $this->afterSave($request, $doc, 'disimpan sebagai draft');
@@ -84,7 +84,6 @@ class StockAdjustmentController extends Controller
     public function update(StockAdjustmentRequest $request, StockAdjustment $stockAdjustment)
     {
         $doc = $this->authorizeDocument($request, $stockAdjustment);
-        $this->authorizePost($request);
         try {
             $this->documents->save($request->direction(), $request->validated(), $doc, $request->file('photo'));
         } catch (StockException $e) {
@@ -94,16 +93,16 @@ class StockAdjustmentController extends Controller
         return $this->afterSave($request, $doc, 'diperbarui');
     }
 
-    public function post(Request $request, StockAdjustment $stockAdjustment)
+    public function submit(Request $request, StockAdjustment $stockAdjustment)
     {
         $doc = $this->authorizeDocument($request, $stockAdjustment);
         try {
-            $this->documents->post($doc);
+            $this->approvals->submit($doc);
         } catch (StockException $e) {
             return back()->withErrors(['items' => $e->getMessage()]);
         }
 
-        return back()->with('status', "Dokumen {$doc->number} berhasil diposting. Stok sudah diperbarui.");
+        return back()->with('status', $this->submittedMessage($doc));
     }
 
     public function cancel(Request $request, StockAdjustment $stockAdjustment)
@@ -153,28 +152,31 @@ class StockAdjustmentController extends Controller
             'warehouses' => $this->warehouses($doc->warehouse_id),
             'rows' => $warehouseId ? $this->rows($direction, $warehouseId, $items) : [],
             'editable' => $editable,
-            'canPost' => $doc->isDraft() && $request->user()->can('stok.update'),
+            'canCancel' => $doc->isDraft() && $request->user()->can('stok.update'),
         ]);
     }
 
     private function afterSave(StockAdjustmentRequest $request, StockAdjustment $doc, string $verb)
     {
         $route = $request->direction()->route('show');
-        if ($request->input('action') !== 'post') {
+        if ($request->input('action') !== 'submit') {
             return redirect()->route($route, $doc)->with('status', "Dokumen {$doc->number} berhasil {$verb}.");
         }
         try {
-            $this->documents->post($doc);
+            $this->approvals->submit($doc);
         } catch (StockException $e) {
-            return redirect()->route($route, $doc)->withErrors(['items' => "Draft {$doc->number} tersimpan, tetapi posting gagal: ".$e->getMessage()]);
+            return redirect()->route($route, $doc)->withErrors(['items' => "Draft {$doc->number} tersimpan, tetapi gagal diajukan: ".$e->getMessage()]);
         }
 
-        return redirect()->route($route, $doc)->with('status', "Dokumen {$doc->number} berhasil diposting. Stok sudah diperbarui.");
+        return redirect()->route($route, $doc)->with('status', $this->submittedMessage($doc));
     }
 
-    private function authorizePost(Request $request): void
+    /** Tanpa aturan approval dokumen langsung diposting (disetujui otomatis). */
+    private function submittedMessage(StockAdjustment $doc): string
     {
-        abort_if($request->input('action') === 'post' && ! $request->user()->can('stok.update'), 403);
+        return $doc->status === DocumentStatus::Posted
+            ? "Dokumen {$doc->number} disetujui otomatis dan diposting. Stok sudah diperbarui."
+            : "Dokumen {$doc->number} diajukan untuk approval.";
     }
 
     private function authorizeDocument(Request $request, StockAdjustment $doc): StockAdjustment

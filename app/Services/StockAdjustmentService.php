@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-/** Dokumen Stok Masuk / Keluar manual: draft -> posted (via StockService) | cancelled. */
+/** Dokumen Stok Masuk / Keluar manual: draft -> pending_approval -> approved -> posted (dipanggil ApprovalService di level terakhir) | cancelled. */
 class StockAdjustmentService
 {
     public function __construct(private StockService $stock, private DocumentNumberService $numbers) {}
@@ -70,13 +70,13 @@ class StockAdjustmentService
         });
     }
 
-    /** Posting: semua item lewat StockService dalam satu transaksi (gagal satu = batal semua). */
+    /** Posting dokumen yang sudah disetujui: semua item lewat StockService dalam satu transaksi (gagal satu = batal semua). */
     public function post(StockAdjustment $doc): StockAdjustment
     {
         return DB::transaction(function () use ($doc) {
             $doc = StockAdjustment::lockForUpdate()->findOrFail($doc->id);
-            if (! $doc->isDraft()) {
-                throw new StockException("Dokumen {$doc->number} sudah {$doc->status->label()}.");
+            if ($doc->status !== DocumentStatus::Approved) {
+                throw new StockException("Dokumen {$doc->number} berstatus {$doc->status->label()}; posting hanya setelah disetujui.");
             }
             $type = $doc->reason->movementType();
             $movedAt = $doc->date->copy()->setTimeFrom(now());

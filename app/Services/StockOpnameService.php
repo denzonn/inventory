@@ -16,7 +16,8 @@ use App\Models\Warehouse;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Stock opname: draft -> start (snapshot) -> in_progress (hitung, web & mobile) -> post | cancelled.
+ * Stock opname: draft -> start (snapshot) -> in_progress (hitung, web & mobile) -> pending_approval -> approved (ApprovalService)
+ * -> post | cancelled. Ditolak = kembali in_progress (bisa hitung ulang & ajukan lagi).
  *
  * - Snapshot: satu item per baris saldo (produk + batch + lokasi) dengan qty_on_hand != 0 sesuai cakupan.
  * - freeze = true: selama status in_progress/pending_approval/approved, StockService menolak semua movement
@@ -127,9 +128,8 @@ class StockOpnameService
     {
         return DB::transaction(function () use ($opname) {
             $opname = StockOpname::lockForUpdate()->findOrFail($opname->id);
-            // Fase 5: hanya status Approved yang boleh diposting (in_progress -> pending_approval -> approved).
-            if ($opname->status !== OpnameStatus::InProgress) {
-                throw new StockException("Opname {$opname->number} sudah {$opname->status->label()}.");
+            if ($opname->status !== OpnameStatus::Approved) {
+                throw new StockException("Opname {$opname->number} berstatus {$opname->status->label()}; posting hanya setelah disetujui.");
             }
             if ($uncounted = $opname->items()->whereNull('qty_counted')->count()) {
                 throw new StockException("Masih ada {$uncounted} item yang belum dihitung.");

@@ -10,11 +10,11 @@
         $stamp = fn ($date) => $date?->translatedFormat('d M Y, H:i') ?? '—';
         $steps = [
             ['Draft', $stamp($transfer->created_at), 'edit_note', (bool) $transfer->exists],
-            ['Approval', $transfer->sent_at ? 'Tanpa approval' : '—', 'rule', (bool) $transfer->sent_at],
+            ['Approval', match ($status) { TransferStatus::PendingApproval => 'Menunggu', TransferStatus::Draft, TransferStatus::Cancelled => '—', default => 'Disetujui' }, 'rule', ! in_array($status, [TransferStatus::Draft, TransferStatus::PendingApproval, TransferStatus::Cancelled], true)],
             ['Dikirim (Dalam Perjalanan)', $stamp($transfer->sent_at), 'local_shipping', (bool) $transfer->sent_at],
             ['Diterima', $stamp($transfer->received_at), 'inventory', (bool) $transfer->received_at],
         ];
-        $current = $transfer->received_at ? 3 : ($transfer->sent_at ? 2 : 0);
+        $current = $transfer->received_at ? 3 : ($transfer->sent_at || $status === TransferStatus::Approved ? 2 : ($status === TransferStatus::PendingApproval ? 1 : 0));
         $hasDiff = $transfer->hasDifference();
         $totalDiff = $transfer->items->sum(fn ($i) => (float) ($i->difference() ?? 0) * (float) $i->conversion);
         $tones = ['muted' => 'bg-muted', 'progress' => 'bg-status-progress', 'approved' => 'bg-status-approved', 'pending' => 'bg-status-pending', 'rejected' => 'bg-status-rejected'];
@@ -44,7 +44,7 @@
 
         <div class="flex flex-wrap items-center gap-2">
             @if ($canSend)
-                <button type="submit" @if ($editable) form="doc-form" name="action" value="send" @else form="send-form" @endif class="{{ $outlineBtn }}">
+                <button type="submit" form="send-form" class="{{ $outlineBtn }}">
                     <span class="material-symbols-outlined icon-16 text-on-surface-variant" aria-hidden="true">local_shipping</span>
                     <span class="font-label text-label-md">Kirim Barang</span>
                 </button>
@@ -266,13 +266,9 @@
         </div>
 
         <aside class="lg:col-span-4 flex flex-col gap-5">
-            <section class="bg-surface rounded border border-outline-variant shadow-subtle p-5 flex flex-col gap-4">
-                <div class="flex items-center justify-between gap-2 pb-3 border-b border-outline-variant">
-                    <h2 class="font-headline text-headline-sm text-on-surface">Riwayat Approval</h2>
-                </div>
-                {{-- Fase 5: isi dari tabel approvals. --}}
-                <p class="font-body text-body-sm text-muted">Belum ada riwayat approval. Transfer dikirim langsung tanpa approval.</p>
-            </section>
+            @if ($transfer->exists)
+                @include('approvals._timeline', ['doc' => $transfer])
+            @endif
 
             <section class="bg-surface rounded border border-outline-variant shadow-subtle p-5 flex flex-col gap-4">
                 <div class="pb-3 border-b border-outline-variant">
@@ -313,19 +309,17 @@
                     <span class="material-symbols-outlined icon-16 text-on-surface-variant" aria-hidden="true">save</span>
                     <span class="font-label text-label-md">Simpan Draft</span>
                 </button>
-                @if ($canSend)
-                    <button type="submit" name="action" value="send" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary hover:bg-on-primary-container shadow-subtle transition-colors duration-state-change">
-                        <span class="material-symbols-outlined icon-16" aria-hidden="true">local_shipping</span>
-                        <span class="font-label text-label-md">Simpan &amp; Kirim</span>
-                    </button>
-                @endif
+                <button type="submit" name="action" value="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary hover:bg-on-primary-container shadow-subtle transition-colors duration-state-change">
+                    <span class="material-symbols-outlined icon-16" aria-hidden="true">send</span>
+                    <span class="font-label text-label-md">Ajukan Approval</span>
+                </button>
             </div>
         </footer>
         </form>
     @endif
 
-    @if ($canSend && ! $editable)
-        <form id="send-form" method="POST" action="{{ route('transfers.send', $transfer) }}" class="hidden">@csrf</form>
+    @if ($canSend)
+        <form id="send-form" method="POST" action="{{ route('transfers.send', $transfer) }}" data-confirm="Kirim transfer {{ $transfer->number }}? Stok gudang asal akan berkurang." class="hidden">@csrf</form>
     @endif
     @if ($canCancel)
         <form id="cancel-form" method="POST" action="{{ route('transfers.cancel', $transfer) }}" data-confirm="Batalkan transfer {{ $transfer->number }}?" class="hidden">@csrf</form>

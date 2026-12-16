@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\PurchaseOrderStatus as Status;
 use App\Exceptions\StockException;
 use App\Mail\PurchaseOrderMail;
+use App\Models\Approval;
 use App\Models\PurchaseOrder;
 use App\Models\Warehouse;
 use App\Services\Concerns\HandlesOrderDocuments;
@@ -14,8 +15,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 
 /**
- * Purchase Order: draft -> approved -> sent -> partially_received -> received -> closed | cancelled.
- * Penerimaan barang: GoodsReceiptService. Fase 5 mengganti approve() dengan alur pending_approval.
+ * Purchase Order: draft -> pending_approval -> approved -> sent -> partially_received -> received -> closed | cancelled.
+ * Ajukan & keputusan approval: ApprovalService (level terakhir mengisi status approved, approved_at, approved_by).
+ * Penerimaan barang: GoodsReceiptService.
  */
 class PurchaseOrderService
 {
@@ -60,19 +62,6 @@ class PurchaseOrderService
         });
     }
 
-    /**
-     * Setujui draft (Fase 4: satu langkah oleh pemilik permission purchase-order.approve).
-     * FASE 5: ganti dengan submit() -> PendingApproval dan biarkan ApprovalService memanggil status Approved.
-     */
-    public function approve(PurchaseOrder $po): PurchaseOrder
-    {
-        $this->assertStatus($po, [Status::Draft], 'disetujui');
-        $po->update(['status' => Status::Approved, 'approved_at' => now(), 'approved_by' => auth()->id(), 'updated_by' => auth()->id()]);
-        $this->log($po, "menyetujui {$po->number}.", 'approved');
-
-        return $po;
-    }
-
     /** Kirim PO ke supplier via email (PDF terlampir). Approved -> Sent; boleh kirim ulang selama belum selesai. */
     public function send(PurchaseOrder $po): PurchaseOrder
     {
@@ -114,6 +103,7 @@ class PurchaseOrderService
     {
         $this->assertStatus($po, [Status::Draft, Status::PendingApproval, Status::Approved, Status::Sent], 'dibatalkan');
         $po->update(['status' => Status::Cancelled, 'updated_by' => auth()->id()]);
+        Approval::withdraw($po);
         $this->log($po, "membatalkan {$po->number}.", 'rejected');
 
         return $po;

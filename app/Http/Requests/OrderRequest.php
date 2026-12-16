@@ -13,7 +13,7 @@ abstract class OrderRequest extends FormRequest
     protected function itemRules(): array
     {
         return [
-            'action' => ['required', Rule::in(['draft', 'approve'])],
+            'action' => ['required', Rule::in(['draft', 'submit'])],
             'warehouse_id' => ['required', 'integer', Rule::in($this->user()->accessibleWarehouseIds())],
             'order_date' => ['required', 'date'],
             'notes' => ['nullable', 'string', 'max:1000'],

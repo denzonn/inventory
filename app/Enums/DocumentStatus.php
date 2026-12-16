@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Status dokumen stok. Fase 2: draft -> posted | cancelled.
- * Fase 5 menyisipkan pending_approval -> approved di antara draft dan posted.
+ * pending_approval -> approved lewat ApprovalService; posting otomatis saat level terakhir disetujui.
  */
 enum DocumentStatus: string
 {

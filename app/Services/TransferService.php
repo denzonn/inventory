@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\MovementType;
 use App\Enums\TransferStatus;
 use App\Exceptions\StockException;
+use App\Models\Approval;
 use App\Models\Product;
 use App\Models\Transfer;
 use App\Models\Warehouse;
@@ -12,14 +13,14 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Transfer antar gudang (boleh beda cabang): draft -> kirim (in_transit) -> terima (received) | cancelled.
+ * Transfer antar gudang (boleh beda cabang): draft -> pending_approval -> approved (ApprovalService) -> kirim (in_transit) -> terima (received) | cancelled.
  *
  * - Kirim: StockService::issue(asal, TransferOut) per item; tanpa batch = FEFO, baris item dipecah per batch yang keluar.
  * - Terima: StockService::receive(tujuan, TransferIn) dengan nomor batch & expired batch asal.
  * - Qty terima != qty kirim wajib keterangan. Selisih hanya dicatat di item (qty_sent vs qty_received): stok asal
  *   sudah berkurang saat kirim dan kekurangan TIDAK dikembalikan otomatis (dianggap hilang/rusak di perjalanan);
  *   koreksi lanjutan lewat Stok Masuk/Keluar manual atau transfer baru.
- * - Batal hanya sebelum dikirim (barang yang sudah jalan dikembalikan dengan transfer balik).
+ * - Batal hanya sebelum dikirim (draft/pending/approved; barang yang sudah jalan dikembalikan dengan transfer balik).
  */
 class TransferService
 {
@@ -75,9 +76,8 @@ class TransferService
     {
         return DB::transaction(function () use ($transfer) {
             $transfer = Transfer::with('toWarehouse')->lockForUpdate()->findOrFail($transfer->id);
-            // Fase 5: hanya status Approved yang boleh dikirim (draft -> pending_approval -> approved).
-            if ($transfer->status !== TransferStatus::Draft) {
-                throw new StockException("Transfer {$transfer->number} sudah {$transfer->status->label()}.");
+            if ($transfer->status !== TransferStatus::Approved) {
+                throw new StockException("Transfer {$transfer->number} berstatus {$transfer->status->label()}; hanya transfer yang sudah disetujui yang bisa dikirim.");
             }
             $notes = "Transfer ke {$transfer->toWarehouse->name}";
 
@@ -145,11 +145,11 @@ class TransferService
 
     public function cancel(Transfer $transfer): void
     {
-        // Fase 5: pending_approval / approved juga boleh dibatalkan.
-        if (! $transfer->isDraft()) {
+        if (! in_array($transfer->status, [TransferStatus::Draft, TransferStatus::PendingApproval, TransferStatus::Approved], true)) {
             throw new StockException("Transfer {$transfer->number} sudah {$transfer->status->label()} dan tidak bisa dibatalkan.");
         }
         $transfer->update(['status' => TransferStatus::Cancelled, 'updated_by' => auth()->id()]);
+        Approval::withdraw($transfer);
         $this->log($transfer, "membatalkan transfer {$transfer->number}.", 'rejected');
     }
 

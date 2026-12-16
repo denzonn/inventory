@@ -9,6 +9,7 @@ use App\Models\Location;
 use App\Models\StockOpname;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\ApprovalService;
 use App\Services\StockOpnameService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 /** Stock Opname: list + modal buat sesi, halaman hitung/selisih, mulai, simpan hitungan, posting, batal. */
 class StockOpnameController extends Controller
 {
-    public function __construct(private StockOpnameService $opnames) {}
+    public function __construct(private StockOpnameService $opnames, private ApprovalService $approvals) {}
 
     public function index(Request $request)
     {
@@ -80,13 +81,19 @@ class StockOpnameController extends Controller
             'counts.*.notes' => ['nullable', 'string', 'max:255'],
         ], [], ['counts.*.qty' => 'qty fisik', 'counts.*.notes' => 'catatan']);
 
+        // "Selesai & Ajukan Approval": simpan hitungan lalu ajukan (butuh opname.update).
+        $submit = $request->input('action') === 'submit';
+        abort_if($submit && ! $request->user()->can('opname.update'), 403);
         try {
             $saved = $this->opnames->count($opname, $data['counts'] ?? []);
+            if ($submit) {
+                $this->approvals->submit($opname);
+            }
         } catch (StockException $e) {
             return back()->withErrors(['items' => $e->getMessage()]);
         }
 
-        return back()->with('status', "{$saved} baris hitungan tersimpan.");
+        return back()->with('status', $submit ? "Opname {$opname->number} diajukan untuk approval." : "{$saved} baris hitungan tersimpan.");
     }
 
     public function post(Request $request, StockOpname $stockOpname)

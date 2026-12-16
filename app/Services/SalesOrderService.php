@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\SalesOrderStatus as Status;
 use App\Exceptions\StockException;
+use App\Models\Approval;
 use App\Models\SalesOrder;
 use App\Models\Warehouse;
 use App\Services\Concerns\HandlesOrderDocuments;
@@ -11,7 +12,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Sales Order: draft -> approved (stok direservasi) -> picking -> partially_delivered -> delivered -> closed | cancelled.
+ * Sales Order: draft -> pending_approval -> approved (stok direservasi, ApprovalService level terakhir) -> picking -> partially_delivered -> delivered -> closed | cancelled.
  * Reservasi per produk di gudang asal (StockService::reserve tanpa batch) sebesar sisa qty belum dikirim; pengiriman: DeliveryService.
  */
 class SalesOrderService
@@ -58,24 +59,21 @@ class SalesOrderService
         });
     }
 
-    /**
-     * Setujui draft + reservasi stok (gagal satu produk = batal semua).
-     * FASE 5: ganti dengan submit() -> PendingApproval; reservasi dipindah ke saat ApprovalService menyetujui level terakhir.
-     */
-    public function approve(SalesOrder $so): SalesOrder
+    /** Callback ApprovalService saat level terakhir disetujui: reservasi stok (gagal satu produk = batal semua) + status Approved. */
+    public function approve(SalesOrder $so, ?int $approverId = null): SalesOrder
     {
-        return DB::transaction(function () use ($so) {
+        return DB::transaction(function () use ($so, $approverId) {
             SalesOrder::whereKey($so->id)->lockForUpdate()->firstOrFail(); // kunci dokumen, lalu muat ulang instance pemanggil
             $so->refresh()->load('items.product', 'items.unit');
-            $this->assertStatus($so, [Status::Draft], 'disetujui');
+            $this->assertStatus($so, [Status::PendingApproval], 'disetujui');
             $total = '0';
             foreach ($so->items as $item) {
                 $base = bcmul($item->qty, $item->conversion, 4);
                 $this->stock->reserve($so->warehouse_id, $item->product, $base);
                 $total = bcadd($total, $base, 4);
             }
-            $so->update(['status' => Status::Approved, 'approved_at' => now(), 'approved_by' => auth()->id(), 'updated_by' => auth()->id()]);
-            $this->log($so, "menyetujui {$so->number}; stok ".qty($total).' unit direservasi.', 'approved');
+            $so->update(['status' => Status::Approved, 'approved_at' => now(), 'approved_by' => $approverId, 'updated_by' => auth()->id()]);
+            $this->log($so, 'mereservasi stok '.qty($total).' unit.', 'approved');
 
             return $so;
         });
@@ -119,6 +117,7 @@ class SalesOrderService
                 }
             }
             $so->update(['status' => $to, 'closed_at' => $to === Status::Closed ? now() : null, 'updated_by' => auth()->id()]);
+            Approval::withdraw($so);
             $this->log($so, "{$verb} {$so->number}".(bccomp($released, '0', 4) > 0 ? '; reservasi '.qty($released).' unit dilepas.' : '.'), $to === Status::Closed ? 'approved' : 'rejected');
 
             return $so;

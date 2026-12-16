@@ -9,6 +9,7 @@ use App\Http\Controllers\Concerns\BuildsItemRows;
 use App\Http\Requests\TransferRequest;
 use App\Models\Transfer;
 use App\Models\Warehouse;
+use App\Services\ApprovalService;
 use App\Services\BranchContext;
 use App\Services\LabelService;
 use App\Services\TransferService;
@@ -17,12 +18,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Spatie\Activitylog\Models\Activity;
 
-/** Transfer Gudang: list, draft (form = halaman detail), kirim, terima (+selisih), batal, surat jalan PDF. */
+/** Transfer Gudang: list, draft (form = halaman detail), ajukan approval, kirim (setelah disetujui), terima (+selisih), batal, surat jalan PDF. */
 class TransferController extends Controller
 {
     use BuildsItemRows;
 
-    public function __construct(private TransferService $transfers) {}
+    public function __construct(private TransferService $transfers, private ApprovalService $approvals) {}
 
     public function index(Request $request)
     {
@@ -58,7 +59,6 @@ class TransferController extends Controller
 
     public function store(TransferRequest $request)
     {
-        abort_if($request->input('action') === 'send' && ! $request->user()->can('transfer.update'), 403);
         try {
             $transfer = $this->transfers->save($request->validated());
         } catch (StockException $e) {
@@ -76,7 +76,6 @@ class TransferController extends Controller
     public function update(TransferRequest $request, Transfer $transfer)
     {
         $this->authorizeTransfer($request, $transfer, 'from');
-        abort_if($request->input('action') === 'send' && ! $request->user()->can('transfer.update'), 403);
         try {
             $this->transfers->save($request->validated(), $transfer);
         } catch (StockException $e) {
@@ -84,6 +83,13 @@ class TransferController extends Controller
         }
 
         return $this->afterSave($request, $transfer, 'diperbarui');
+    }
+
+    public function submit(Request $request, Transfer $transfer)
+    {
+        $this->authorizeTransfer($request, $transfer, 'from');
+
+        return $this->attempt(fn () => $this->approvals->submit($transfer), "Transfer {$transfer->number} diajukan untuk approval.");
     }
 
     public function send(Request $request, Transfer $transfer)
@@ -133,9 +139,10 @@ class TransferController extends Controller
         return view('transfers.show', [
             'transfer' => $transfer,
             'editable' => $editable,
-            'canSend' => $transfer->isDraft() && $user->can('transfer.update') && (! $transfer->exists || $user->canAccessWarehouse($transfer->from_warehouse_id)),
+            'canSend' => $transfer->status === TransferStatus::Approved && $user->can('transfer.update') && $user->canAccessWarehouse($transfer->from_warehouse_id),
             'canReceive' => $transfer->status === TransferStatus::InTransit && $user->can('transfer.update') && $user->canAccessWarehouse($transfer->to_warehouse_id),
-            'canCancel' => $transfer->exists && $transfer->isDraft() && $user->can('transfer.update') && $user->canAccessWarehouse($transfer->from_warehouse_id),
+            'canCancel' => $transfer->exists && in_array($transfer->status, [TransferStatus::Draft, TransferStatus::PendingApproval, TransferStatus::Approved], true)
+                && $user->can('transfer.update') && $user->canAccessWarehouse($transfer->from_warehouse_id),
             'fromWarehouses' => $editable ? $this->fromWarehouses($transfer->from_warehouse_id) : collect(),
             'toWarehouses' => $editable ? Warehouse::where('is_active', true)->orWhere('id', $transfer->to_warehouse_id)->with('branch')->orderBy('name')->get() : collect(),
             'rows' => $editable && $fromId ? $this->rows(StockDirection::Out, $fromId, $items) : [],
@@ -145,16 +152,16 @@ class TransferController extends Controller
 
     private function afterSave(TransferRequest $request, Transfer $transfer, string $verb)
     {
-        if ($request->input('action') !== 'send') {
+        if ($request->input('action') !== 'submit') {
             return redirect()->route('transfers.show', $transfer)->with('status', "Transfer {$transfer->number} berhasil {$verb}.");
         }
         try {
-            $this->transfers->send($transfer);
+            $this->approvals->submit($transfer);
         } catch (StockException $e) {
-            return redirect()->route('transfers.show', $transfer)->withErrors(['items' => "Draft {$transfer->number} tersimpan, tetapi pengiriman gagal: ".$e->getMessage()]);
+            return redirect()->route('transfers.show', $transfer)->withErrors(['items' => "Draft {$transfer->number} tersimpan, tetapi gagal diajukan: ".$e->getMessage()]);
         }
 
-        return redirect()->route('transfers.show', $transfer)->with('status', "Transfer {$transfer->number} dikirim. Stok gudang asal sudah berkurang.");
+        return redirect()->route('transfers.show', $transfer)->with('status', "Transfer {$transfer->number} diajukan untuk approval.");
     }
 
     private function attempt(callable $action, string $message)

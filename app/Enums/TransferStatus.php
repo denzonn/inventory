@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Status transfer antar gudang. Fase 3: draft -> in_transit -> received | cancelled (draft langsung dikirim).
- * Fase 5 menyisipkan pending_approval -> approved sebelum in_transit (lihat TransferService::send).
+ * pending_approval -> approved lewat ApprovalService; kirim (in_transit) hanya setelah approved.
  */
 enum TransferStatus: string
 {

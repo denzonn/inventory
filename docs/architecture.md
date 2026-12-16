@@ -85,27 +85,32 @@ Stok minus ditolak kecuali `warehouses.allow_negative_stock`. Pemakaian di fase 
 - **Opname (Fase 3)**: selisih per baris → `move(…, ±selisih, Opname, $opname, batchId, locationId)`.
 - **Penerimaan PO (Fase 4)**: `receive(…, PurchaseReceipt, $gr, batchNo:, expiredAt:, unitCost: harga PO / konversi, supplierId:)`.
 - **SO (Fase 4)**: approved → `reserve()`; batal → `release()`; pengiriman → `release()` lalu `issue(…, SalesDelivery, $delivery, batchId:)`.
-- Dokumen manual Stok Masuk/Keluar: `App\Services\StockAdjustmentService` (`save` draft, `post`, `cancel`); Fase 5 menambah langkah approval sebelum `post`.
+- Dokumen manual Stok Masuk/Keluar: `App\Services\StockAdjustmentService` (`save` draft, `post`, `cancel`); `post` hanya dari status Approved (dipanggil callback approval).
 
 ### Transfer, Opname, Label (Fase 3)
 - `TransferService`: `save(data, ?transfer)` (draft), `send(transfer)` → `issue(from, …, TransferOut)` per item; FEFO multi-batch memecah item per batch; status in_transit. `receive(transfer, [item_id => [qty_received, notes]])` → `receive(to, …, TransferIn, batchNo/expiredAt sama)`; qty_received ≤ qty_sent, selisih wajib catatan, kekurangan **tidak** dikembalikan ke gudang asal. `cancel(transfer)` hanya draft. Akses: buat/kirim butuh gudang asal, terima butuh gudang tujuan (`canAccessWarehouse`).
 - `StockOpnameService`: `create(data)` (draft / langsung mulai), `start(opname)` → snapshot `stock_balances` sesuai scope ke items + `snapshot_at`, `count(opname, counts, ?User, via)` (dipakai juga API mobile Fase 7), `post(opname)` → `move(…, qty_diff, Opname, $opname, batchId, locationId)`, `cancel(opname)`. Satu opname aktif per gudang.
   - Selisih: `qty_diff = counted − (qty_system + Σ movement baris itu setelah snapshot_at)` dihitung saat input hitung.
   - Freeze: bila `freeze` dan status in_progress, `StockService::move/issue` menolak semua movement di gudang itu kecuali `MovementType::Opname`.
-- Fase 5 menyisipkan approval: `TransferService::send` (cek status Draft → Approved), `TransferService::cancel` (izinkan pending/approved), `StockOpnameService::post` (cek InProgress → Approved), tombol "Selesai & Ajukan Approval" di `stock-opnames/show`.
+- Approval (Fase 5): `TransferService::send` hanya dari Approved, `cancel` dari draft/pending/approved; `StockOpnameService::post` hanya dari Approved; tombol "Selesai & Ajukan Approval" di `stock-opnames/show`.
 - `LabelService`: payload QR `INV:{TYPE}:{id}` — `INV:BATCH:{batch_id}`, `INV:LOC:{location_id}`, `INV:DOC:{nomor dokumen}`; `payload()`/`parse()` dipakai endpoint scan Fase 7. Barcode produk = EAN-13/Code128 dari `ProductService`. Ukuran label 33×15, 50×25, 100×50 mm, A4 (70×29,7).
 
 ### Pembelian & Penjualan (Fase 4)
 Total & pajak dihitung di `App\Services\Concerns\HandlesOrderDocuments::totals()` (dipakai PO & SO). Semua aksi dokumen mengunci header (`lockForUpdate`) lalu `refresh()` instance pemanggil; aturan bisnis melempar `StockException` → error `items` di form. Activity log: `purchase-order` / `sales-order`.
-- `PurchaseOrderService`: `save(data, ?po)` (hanya draft), `approve(po)` (Draft → Approved), `send(po)` (email `App\Mail\PurchaseOrderMail` + lampiran PDF ke email supplier; Approved → Sent, kirim ulang boleh), `pdf(po)`, `close(po)` (diterima sebagian/penuh → Closed), `cancel(po)` (sebelum ada penerimaan).
+- `PurchaseOrderService`: `save(data, ?po)` (hanya draft), `send(po)` (email `App\Mail\PurchaseOrderMail` + lampiran PDF ke email supplier; Approved → Sent, kirim ulang boleh), `pdf(po)`, `close(po)` (diterima sebagian/penuh → Closed), `cancel(po)` (sebelum ada penerimaan).
 - `GoodsReceiptService::receive(po, data, ?photo)`: dokumen GR langsung posted; Σ qty per item ≤ sisa PO; per baris `StockService::receive(…, PurchaseReceipt, $gr, batchNo:, expiredAt:, locationId:, unitCost: harga neto / konversi, supplierId:)`; update `qty_received`, status PO, `product_supplier.last_price`.
-- `SalesOrderService`: `save(data, ?so)`, `approve(so)` (Draft → Approved + `reserve()` qty dasar per item, gagal satu = batal), `startPicking(so)`, `close(so)` (lepas reservasi sisa), `cancel(so)` (sebelum ada pengiriman; lepas reservasi).
-- `DeliveryService::deliver(so, data)`: dokumen DO langsung posted; per baris `release()` lalu `issue(…, SalesDelivery, $delivery, batchId:)` (kosong = FEFO; batch expired ditolak); item DO dipecah per batch aktual; status SO dikirim sebagian/terkirim.
+- `SalesOrderService`: `save(data, ?so)`, `approve(so, approverId)` (PendingApproval → Approved + `reserve()` qty dasar per item, gagal satu = batal; hanya dipanggil callback approval), `startPicking(so)`, `close(so)` (lepas reservasi sisa), `cancel(so)` (sebelum ada pengiriman; lepas reservasi).
+- `DeliveryService::deliver(so, data)`: dokumen surat jalan (nomor `SJ/…`) langsung posted; per baris `release()` lalu `issue(…, SalesDelivery, $delivery, batchId:)` (kosong = FEFO; batch expired ditolak); item DO dipecah per batch aktual; status SO dikirim sebagian/terkirim.
 - Hak akses: PO/SO pakai `purchase-order.*` / `sales-order.*`; posting GR & DO butuh `stok.create` + `*.view` (admin/staff gudang). Akses dokumen via gudang (`ScopedToAccess`, gudang tujuan PO / asal SO).
-- **Titik sisip approval Fase 5** (method service ditandai komentar `FASE 5`):
-  - `PurchaseOrderService::approve` & `SalesOrderService::approve` → ganti dengan `submit()` (Draft → PendingApproval); efek "approved" (untuk SO: reservasi stok) dipindah ke callback ApprovalService saat level terakhir disetujui. Status `pending_approval` sudah ada di enum & bisa dibatalkan (`cancel`).
-  - UI: tombol "Simpan & Setujui" (`action=approve` di `purchase-orders/form`, `sales-orders/form`, controller `persist()`), tombol "Setujui" di `purchase-orders/show` & `sales-orders/show`, panel placeholder `orders/_approval`.
-  - Sudah ada dari fase sebelumnya: `StockAdjustmentService::post`, `TransferService::send`/`cancel`, `StockOpnameService::post` (lihat di atas).
+
+### Approval (Fase 5)
+`App\Services\ApprovalService` — satu-satunya jalan dokumen ke status Approved:
+- `submit(doc)`: status harus draft (opname: in_progress & semua item dihitung) → `pending_approval`; nilai dihitung per tipe (PO/SO: total; Transfer: Σ qty × konversi × harga pokok; Opname: Σ |selisih| × unit_cost; Stok Masuk: Σ qty × unit_cost/harga pokok; Stok Keluar: Σ qty × harga pokok); `matchRule(type, branchId, amount)` → aturan aktif ber-step, cabang spesifik diutamakan lalu min terbesar, `min < nilai ≤ max` (min 0 = inklusif). Tanpa aturan → disetujui otomatis (baris approval dengan catatan sistem).
+- `approve(approval, ?notes)` / `reject(approval, notes)` (alasan wajib): level berurutan; level terakhir → callback per tipe: PO approved (approved_by = approver), SO `SalesOrderService::approve` (reservasi stok), Transfer/Opname approved (kirim / posting tetap aksi terpisah), Stok Masuk/Keluar approved lalu `StockAdjustmentService::post`. Reject → status kembali draft (opname: in_progress), bisa diedit & diajukan lagi (ronde baru).
+- `canDecide(approval, user)`: baris pending, user = step user atau punya role step, punya akses gudang dokumen, bukan pengaju (kecuali super-admin). Inbox (`/approvals`) hanya butuh login — hak memutuskan ditentukan step, bukan permission `approval.*`. Halaman Aturan Approval memakai `pengaturan.view` / `pengaturan.update`.
+- Notifikasi `ApprovalNotification` (database + mail): ke approver level berikut saat submit/naik level, ke pengaju saat disetujui final / ditolak. Lonceng header: `layouts/partials/notifications`, badge sidebar `$pendingApprovals` dari view composer di `AppServiceProvider`.
+- Riwayat: partial `approvals/_timeline` di semua halaman detail dokumen. Activity log memakai log dokumen masing-masing.
+- Route: `{purchase-orders|sales-orders|transfers|stock-ins|stock-outs}/{id}/submit`, opname via `stock-opnames/{id}/counts` `action=submit`; `approvals.index|approve|reject`, `approval-rules.*`, `notifications.show|read-all`.
 
 ## Konvensi API (`/api/v1`)
 

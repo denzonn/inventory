@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ApprovalDocumentType;
 use App\Enums\PurchaseOrderStatus;
 use App\Exceptions\StockException;
 use App\Http\Controllers\Concerns\HandlesOrders;
@@ -10,16 +11,17 @@ use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\StockBalance;
 use App\Models\Supplier;
+use App\Services\ApprovalService;
 use App\Services\PurchaseOrderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/** Purchase Order: list, form draft, detail, setujui (Fase 4), kirim email, tutup, batal, PDF. */
+/** Purchase Order: list, form draft, detail, ajukan approval, kirim email, tutup, batal, PDF. */
 class PurchaseOrderController extends Controller
 {
     use HandlesOrders;
 
-    public function __construct(private PurchaseOrderService $orders) {}
+    public function __construct(private PurchaseOrderService $orders, private ApprovalService $approvals) {}
 
     public function index(Request $request)
     {
@@ -77,11 +79,11 @@ class PurchaseOrderController extends Controller
         return $this->persist($request, $this->authorizeOrder($request, $purchaseOrder));
     }
 
-    public function approve(Request $request, PurchaseOrder $purchaseOrder)
+    public function submit(Request $request, PurchaseOrder $purchaseOrder)
     {
         $po = $this->authorizeOrder($request, $purchaseOrder);
 
-        return $this->attempt(fn () => $this->orders->approve($po), "PO {$po->number} disetujui.");
+        return $this->attempt(fn () => $this->approvals->submit($po), "PO {$po->number} diajukan untuk approval.");
     }
 
     public function send(Request $request, PurchaseOrder $purchaseOrder)
@@ -114,18 +116,17 @@ class PurchaseOrderController extends Controller
 
     private function persist(PurchaseOrderRequest $request, ?PurchaseOrder $po = null)
     {
-        $approve = $request->input('action') === 'approve';
-        abort_if($approve && ! $request->user()->can('purchase-order.approve'), 403);
+        $submit = $request->input('action') === 'submit';
         try {
             $po = $this->orders->save($request->validated(), $po);
-            if ($approve) {
-                $this->orders->approve($po);
+            if ($submit) {
+                $this->approvals->submit($po);
             }
         } catch (StockException $e) {
             return back()->withErrors(['items' => $e->getMessage()])->withInput();
         }
 
-        return redirect($po->url())->with('status', "PO {$po->number} ".($approve ? 'disimpan & disetujui.' : 'disimpan sebagai draft.'));
+        return redirect($po->url())->with('status', "PO {$po->number} ".($submit ? 'diajukan untuk approval.' : 'disimpan sebagai draft.'));
     }
 
     private function form(Request $request, PurchaseOrder $po)
@@ -153,7 +154,7 @@ class PurchaseOrderController extends Controller
                 ->groupBy('supplier_id')->map(fn ($rows) => $rows->mapWithKeys(fn ($r) => [$r->product_id => (float) $r->last_price])),
             'lowStock' => $low,
             'minStock' => Product::where('is_active', true)->pluck('min_stock', 'id'),
-            'canApprove' => $request->user()->can('purchase-order.approve'),
+            'policy' => $this->approvals->policyText(ApprovalDocumentType::PurchaseOrder),
         ]);
     }
 

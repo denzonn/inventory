@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Status SO: draft -> pending_approval -> approved (stok direservasi) -> picking -> partially_delivered -> delivered -> closed | cancelled.
- * Fase 4: draft langsung disetujui (SalesOrderService::approve); Fase 5 menyisipkan pending_approval.
+ * draft -> pending_approval -> approved lewat ApprovalService (reservasi stok saat level terakhir).
  */
 enum SalesOrderStatus: string
 {

@@ -38,18 +38,18 @@ Urutan disusun berdasarkan dependensi: fondasi data & ledger stok dulu, dokumen 
 - [x] **Monitoring Expired** (bucket expired / ≤ N hari / pantau / aman, filter, export, aksi Transfer / Buat Pemusnahan); N dari `config/inventory.php` `expiry_alert_days` (env `INVENTORY_EXPIRY_ALERT_DAYS`, default 30) — pindah ke tabel `settings` di Fase 6
 
 ## Fase 4 — Pembelian & Penjualan
-- [x] **Purchase Order**: draft → approval → dikirim ke supplier → diterima sebagian/penuh → selesai (approval sementara langsung oleh `purchase-order.approve`; alur bertingkat di Fase 5)
+- [x] **Purchase Order**: draft → approval → dikirim ke supplier → diterima sebagian/penuh → selesai (approval bertingkat via Fase 5)
 - [x] Goods Receipt (penerimaan barang dari PO, input batch/expired, lokasi rak, split batch, foto surat jalan supplier)
-- [x] **Sales Order**: draft → approval → picking → dikirim → selesai (approval sementara langsung oleh `sales-order.approve`)
+- [x] **Sales Order**: draft → approval → picking → dikirim → selesai (approval via Fase 5)
 - [x] Delivery / surat jalan (stok keluar dari SO, FEFO default, batch expired ditolak)
 - [x] Reservasi stok saat SO di-approve (dilepas saat batal/tutup)
 - [x] Cetak PDF dokumen (PO + kirim email ke supplier, picking list, surat jalan, transfer)
 
 ## Fase 5 — Approval
-- [ ] **Approval** workflow generik (PO, SO, transfer, adjustment opname)
-- [ ] Aturan approval per cabang & per nominal (mis. PO > 10 jt butuh 2 level)
-- [ ] Notifikasi (in-app + email) untuk approver
-- [ ] Riwayat approval di setiap dokumen
+- [x] **Approval** workflow generik (PO, SO, transfer, opname, stok masuk/keluar) + inbox Approval (Menunggu Saya / Sudah Saya Proses / Semua)
+- [x] Aturan approval per cabang & per nominal (mis. PO > 10 jt butuh 2 level) — halaman Aturan Approval
+- [x] Notifikasi (in-app + email) untuk approver & pengaju
+- [x] Riwayat approval di setiap dokumen
 
 ## Fase 6 — Dashboard & Laporan
 - [ ] **Dashboard**: total nilai stok, stok di bawah minimum, barang hampir expired, PO/SO pending, approval menunggu

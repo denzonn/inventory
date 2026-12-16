@@ -41,7 +41,7 @@
     $isActive = fn (string $route) => request()->routeIs($route, \Illuminate\Support\Str::beforeLast($route, '.').'.*');
     $user = auth()->user();
     $initials = collect(explode(' ', $user->name))->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('');
-    $pendingApprovals = $pendingApprovals ?? 0; // diisi view composer di Fase 5
+    $pendingApprovals = $pendingApprovals ?? 0; // view composer di AppServiceProvider
 @endphp
 <!DOCTYPE html>
 <html lang="id">

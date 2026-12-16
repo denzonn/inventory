@@ -42,7 +42,7 @@ function stockInPayload(array $overrides = [], array $item = []): array
     ], $overrides);
 }
 
-it('saves a stock-in draft without touching stock, then posts it through StockService', function () {
+it('saves a stock-in draft without touching stock, then submits it (auto-approved) and posts through StockService', function () {
     $this->actingAs(userWithRole('admin-gudang', $this->branch));
 
     $this->post('/stock-ins', stockInPayload())->assertRedirect();
@@ -53,7 +53,7 @@ it('saves a stock-in draft without touching stock, then posts it through StockSe
         ->and((float) $doc->items->first()->unit_cost)->toBe(85000.0)
         ->and(StockMovement::count())->toBe(0);
 
-    $this->post("/stock-ins/{$doc->id}/post")->assertRedirect()->assertSessionHasNoErrors();
+    $this->post("/stock-ins/{$doc->id}/submit")->assertRedirect()->assertSessionHasNoErrors();
 
     $movement = StockMovement::first();
     expect($doc->fresh()->status)->toBe(DocumentStatus::Posted)
@@ -63,9 +63,9 @@ it('saves a stock-in draft without touching stock, then posts it through StockSe
         ->and($movement->reference->is($doc))->toBeTrue()
         ->and($doc->items()->first()->batch_id)->toBe(Batch::firstWhere('batch_no', 'B-01')->id);
 
-    // Dokumen posted tidak bisa diubah / diposting ulang.
+    // Dokumen posted tidak bisa diubah / diajukan ulang.
     $this->put("/stock-ins/{$doc->id}", stockInPayload())->assertSessionHasErrors('items');
-    $this->post("/stock-ins/{$doc->id}/post")->assertSessionHasErrors('items');
+    $this->post("/stock-ins/{$doc->id}/submit")->assertSessionHasErrors('items');
     expect(StockMovement::count())->toBe(1);
 });
 
@@ -93,7 +93,7 @@ it('posts a stock out with FEFO-suggested batch and blocks over-issue', function
     $this->getJson("/stock-outs/row?q=tidak-ada&warehouse_id={$this->warehouse->id}&i=n1")->assertNotFound();
 
     $payload = fn ($qty, $batch) => [
-        'action' => 'post', 'warehouse_id' => $this->warehouse->id, 'date' => today()->toDateString(), 'reason' => 'damaged',
+        'action' => 'submit', 'warehouse_id' => $this->warehouse->id, 'date' => today()->toDateString(), 'reason' => 'damaged',
         'photo' => UploadedFile::fake()->image('bukti.jpg'),
         'items' => [['product_id' => $this->product->id, 'unit_id' => $this->product->base_unit_id, 'qty' => $qty, 'batch_id' => $batch]],
     ];
@@ -115,7 +115,7 @@ it('rejects expired batches on stock out for non write-off reasons', function ()
     $old = Batch::firstWhere('batch_no', 'OLD');
     $this->actingAs(userWithRole('admin-gudang', $this->branch));
     $payload = fn ($reason) => [
-        'action' => 'post', 'warehouse_id' => $this->warehouse->id, 'date' => today()->toDateString(), 'reason' => $reason,
+        'action' => 'submit', 'warehouse_id' => $this->warehouse->id, 'date' => today()->toDateString(), 'reason' => $reason,
         'items' => [['product_id' => $this->product->id, 'unit_id' => $this->product->base_unit_id, 'qty' => 1, 'batch_id' => $old->id]],
     ];
 
@@ -131,19 +131,20 @@ it('cancels a draft and never moves stock for it', function () {
 
     $this->post("/stock-ins/{$doc->id}/cancel")->assertRedirect();
     expect($doc->fresh()->status)->toBe(DocumentStatus::Cancelled);
-    $this->post("/stock-ins/{$doc->id}/post")->assertSessionHasErrors('items');
+    $this->post("/stock-ins/{$doc->id}/submit")->assertSessionHasErrors('items');
     expect(StockMovement::count())->toBe(0);
 });
 
-it('authorizes by permission: staff may draft but not post', function () {
+it('authorizes by permission: staff may draft and submit but not cancel', function () {
     $staff = userWithRole('staff-gudang', $this->branch);
     $this->actingAs($staff);
 
-    $this->post('/stock-ins', stockInPayload(['action' => 'post']))->assertForbidden();
     $this->post('/stock-ins', stockInPayload())->assertRedirect();
     $doc = StockAdjustment::first();
-    $this->post("/stock-ins/{$doc->id}/post")->assertForbidden();
-    $this->get("/stock-ins/{$doc->id}")->assertOk()->assertDontSee('Simpan &amp; Posting', false);
+    $this->get("/stock-ins/{$doc->id}")->assertOk()->assertSee('Ajukan Approval')->assertDontSee('cancel-form');
+    $this->post("/stock-ins/{$doc->id}/cancel")->assertForbidden();
+    $this->post("/stock-ins/{$doc->id}/submit")->assertSessionHasNoErrors();
+    expect($doc->fresh()->status)->toBe(DocumentStatus::Posted);
 
     $this->actingAs(userWithRole('sales', $this->branch))->get('/stock-ins')->assertForbidden();
 });
@@ -160,7 +161,7 @@ it('scopes documents to accessible warehouses and keeps directions apart', funct
     $outsider = userWithRole('admin-gudang', Branch::factory()->create());
     $this->actingAs($outsider);
     $this->get("/stock-ins/{$doc->id}")->assertNotFound();
-    $this->post("/stock-ins/{$doc->id}/post")->assertNotFound();
+    $this->post("/stock-ins/{$doc->id}/submit")->assertNotFound();
     $this->get('/stock-ins')->assertOk()->assertDontSee($doc->number);
 });
 
@@ -171,7 +172,7 @@ it('renders list and form pages for both directions', function () {
 
     $this->get('/stock-ins')->assertOk()->assertSee($doc->number)->assertSee('Stok Awal');
     $this->get('/stock-ins/create')->assertOk()->assertSee('Stok Masuk Baru')->assertSee('Retur Customer');
-    $this->get("/stock-ins/{$doc->id}")->assertOk()->assertSee('B-01')->assertSee('Simpan &amp; Posting', false);
+    $this->get("/stock-ins/{$doc->id}")->assertOk()->assertSee('B-01')->assertSee('Ajukan Approval')->assertSee('disetujui otomatis');
     $this->get('/stock-outs')->assertOk()->assertSee('Stok Keluar');
     $this->get('/stock-outs/create')->assertOk()->assertSee('Stok Keluar Baru')->assertSee('Upload Foto Bukti');
     $this->get("/stock-ins/row?q={$this->product->sku}&warehouse_id={$this->warehouse->id}&i=n9")->assertOk()->assertSee('Batch &amp; Exp', false);

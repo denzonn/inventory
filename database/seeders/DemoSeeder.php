@@ -2,10 +2,10 @@
 
 namespace Database\Seeders;
 
+use App\Enums\ApprovalDocumentType;
 use App\Enums\BarcodeType;
-use App\Enums\PurchaseOrderStatus;
-use App\Enums\SalesOrderStatus;
 use App\Enums\StockDirection;
+use App\Models\Approval;
 use App\Models\Batch;
 use App\Models\Branch;
 use App\Models\Category;
@@ -18,6 +18,7 @@ use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\ApprovalService;
 use App\Services\DeliveryService;
 use App\Services\GoodsReceiptService;
 use App\Services\ProductService;
@@ -26,11 +27,18 @@ use App\Services\SalesOrderService;
 use App\Services\StockAdjustmentService;
 use App\Services\StockOpnameService;
 use App\Services\TransferService;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Role;
 
 /** Data demo: cabang, gudang + rak, kategori, satuan, ~30 produk, supplier, customer, akses user demo, stok awal & mutasi. */
 class DemoSeeder extends Seeder
 {
+    /** Dokumen yang dibuat di satu tahap dan diajukan/ditolak di tahap approval demo. */
+    private ?Model $quarantine = null;
+
+    private ?Model $rejectedPo = null;
+
     public function run(ProductService $products): void
     {
         $branches = [];
@@ -192,8 +200,10 @@ class DemoSeeder extends Seeder
      * Stok demo lewat dokumen Stok Masuk/Keluar (=> StockService): 2 batch per produk berbatch, sebagian
      * expired / expired <= 30 hari, sebagian produk di bawah stok minimum, plus 1 draft.
      */
+    /** Riwayat stok/transfer/opname dibuat sebelum aturan approval ada => disetujui otomatis saat diajukan. */
     private function seedStock(StockAdjustmentService $documents): void
     {
+        $approvals = app(ApprovalService::class);
         if (StockMovement::exists()) {
             return;
         }
@@ -227,20 +237,20 @@ class DemoSeeder extends Seeder
                     ];
                 }
             }
-            $documents->post($documents->save(StockDirection::In, ['warehouse_id' => $warehouse->id, 'date' => $date, 'reason' => 'opening', 'notes' => 'Saldo awal implementasi sistem', 'items' => $items]));
+            $approvals->submit($documents->save(StockDirection::In, ['warehouse_id' => $warehouse->id, 'date' => $date, 'reason' => 'opening', 'notes' => 'Saldo awal implementasi sistem', 'items' => $items]));
         }
 
         $jkt = Warehouse::firstWhere('code', 'GDG-JKT-01')->id;
         $pick = fn (array $names) => $products->whereIn('name', $names)->values();
-        $documents->post($documents->save(StockDirection::In, [
+        $approvals->submit($documents->save(StockDirection::In, [
             'warehouse_id' => $jkt, 'date' => today()->subDays(6)->toDateString(), 'reason' => 'customer_return', 'notes' => 'Retur kondisi baik dari Toko Sinar Jaya',
             'items' => $pick(['Kertas HVS A4 70gsm', 'Lakban Bening 48mm'])->map(fn ($p) => ['product_id' => $p->id, 'unit_id' => $p->base_unit_id, 'qty' => 5, 'unit_cost' => $p->cost_price])->all(),
         ]));
-        $documents->post($documents->save(StockDirection::Out, [
+        $approvals->submit($documents->save(StockDirection::Out, [
             'warehouse_id' => $jkt, 'date' => today()->subDays(3)->toDateString(), 'reason' => 'damaged', 'notes' => 'Kemasan rusak terkena rembesan air di Zona B',
             'items' => $pick(['Karton Box 40x30x30 cm', 'Wafer Stik Coklat 300g'])->map(fn ($p) => ['product_id' => $p->id, 'unit_id' => $p->base_unit_id, 'qty' => 4])->all(),
         ]));
-        $documents->save(StockDirection::Out, [
+        $internalUse = $documents->save(StockDirection::Out, [
             'warehouse_id' => $jkt, 'date' => today()->toDateString(), 'reason' => 'internal_use', 'notes' => 'Pemakaian operasional kantor',
             'items' => $pick(['Pulpen Gel Hitam 0.5mm'])->map(fn ($p) => ['product_id' => $p->id, 'unit_id' => $p->base_unit_id, 'qty' => 12])->all(),
         ]);
@@ -250,7 +260,9 @@ class DemoSeeder extends Seeder
             ->each(fn (Batch $b) => $b->update(['supplier_id' => $b->product->suppliers->first()?->id]));
 
         $this->seedTransfersAndOpnames(app(TransferService::class), app(StockOpnameService::class));
+        $this->seedApprovalRules();
         $this->seedOrders();
+        $this->seedPendingApprovals($internalUse);
         auth()->forgetUser();
     }
 
@@ -265,26 +277,27 @@ class DemoSeeder extends Seeder
 
             return ['product_id' => $product->id, 'unit_id' => $product->base_unit_id, 'qty' => $qty];
         };
+        $approvals = app(ApprovalService::class);
         $make = fn (string $from, string $to, int $daysAgo, string $notes, array $items) => $transfers->save([
             'from_warehouse_id' => $wh[$from], 'to_warehouse_id' => $wh[$to], 'date' => today()->subDays($daysAgo)->toDateString(), 'notes' => $notes, 'items' => $items,
         ]);
 
         auth()->setUser($admin);
         $t = $make('GDG-JKT-01', 'GDG-JKT-02', 5, 'Pengisian stok gudang transit Kemayoran.', [$item('Air Mineral 600ml', 48), $item('Kertas HVS A4 70gsm', 10)]);
-        $transfers->receive($transfers->send($t));
+        $transfers->receive($transfers->send($approvals->submit($t)));
 
-        $t = $transfers->send($make('GDG-JKT-01', 'GDG-SBY-01', 3, 'Kirim via ekspedisi darat, estimasi 2 hari.', [
+        $t = $transfers->send($approvals->submit($make('GDG-JKT-01', 'GDG-SBY-01', 3, 'Kirim via ekspedisi darat, estimasi 2 hari.', [
             $item('Masker Medis 3-Ply', 20), $item('Sarung Tangan Nitril M', 10), $item('Lakban Bening 48mm', 24),
-        ]));
+        ])));
         auth()->setUser($super);
         $masker = $t->items()->whereHas('product', fn ($q) => $q->where('name', 'Masker Medis 3-Ply'))->first();
         $transfers->receive($t, [$masker->id => ['qty_received' => $masker->qty_sent - 2, 'notes' => '2 box penyok basah saat bongkar']]);
 
         auth()->setUser($admin);
-        $transfers->send($make('GDG-JKT-01', 'GDG-BDG-01', 1, 'Stok pengaman minggu ke-3 Desember via armada internal (B 9284 KXT).', [
+        $transfers->send($approvals->submit($make('GDG-JKT-01', 'GDG-BDG-01', 1, 'Stok pengaman minggu ke-3 Desember via armada internal (B 9284 KXT).', [
             $item('Keripik Singkong Balado 200g', 12), $item('Teh Celup Melati isi 25', 20),
-        ]));
-        $make('GDG-JKT-01', 'GDG-JKT-03', 0, 'Pindahkan stok kemasan rusak ke gudang karantina.', [$item('Wafer Stik Coklat 300g', 6)]);
+        ])));
+        $this->quarantine = $make('GDG-JKT-01', 'GDG-JKT-03', 0, 'Pindahkan stok kemasan rusak ke gudang karantina.', [$item('Wafer Stik Coklat 300g', 6)]);
         $transfers->cancel($make('GDG-JKT-02', 'GDG-JKT-01', 2, 'Salah input gudang tujuan.', [$item('Pulpen Gel Hitam 0.5mm', 12)]));
 
         // Opname diposting: kategori Farmasi di Gudang Transit, dua selisih.
@@ -297,7 +310,7 @@ class DemoSeeder extends Seeder
             0 => '3 box rusak segel', 2 => 'Ditemukan di rak sebelah', default => null
         }]]);
         $opnames->count($opname, $counts->all(), $admin);
-        $opnames->post($opname);
+        $opnames->post($approvals->submit($opname));
 
         // Opname berjalan (freeze) di Gudang Rungkut: ~70% sudah dihitung, sebagian via mobile.
         $opname = $opnames->start($opnames->create(['warehouse_id' => $wh['GDG-SBY-01'], 'scope' => 'all', 'freeze' => true, 'counter_ids' => $counters, 'notes' => 'Audit akhir tahun seluruh produk.']));
@@ -308,11 +321,12 @@ class DemoSeeder extends Seeder
 
     /**
      * PO & SO di semua status lewat service (penerimaan bertahap, pengiriman sebagian, reservasi aktif).
-     * Gudang JKT-01 & BDG-01 (SBY-01 sedang dibekukan opname). pending_approval di-set langsung: alurnya baru ada di Fase 5.
+     * Gudang JKT-01 & BDG-01 (SBY-01 sedang dibekukan opname). Diajukan pembuat, disetujui lewat ApprovalService.
      */
     private function seedOrders(): void
     {
         $orders = app(PurchaseOrderService::class);
+        $approvals = app(ApprovalService::class);
         $receipts = app(GoodsReceiptService::class);
         $sales = app(SalesOrderService::class);
         $deliveries = app(DeliveryService::class);
@@ -351,15 +365,18 @@ class DemoSeeder extends Seeder
         $sent = $po('SUP-003', 'GDG-JKT-01', 4, [$line('Air Mineral 600ml', 20, 'cost_price', 'KARTON'), $line('Minuman Isotonik 500ml', 10, 'cost_price', 'KARTON')]);
         $approved = $po('SUP-004', 'GDG-BDG-01', 3, [$line('Label Barcode 33x15mm', 10, 'cost_price', 'BOX'), $line('Kertas Thermal Struk 80x80mm', 4, 'cost_price', 'KARTON')]);
         $pending = $po('SUP-005', 'GDG-JKT-01', 2, [$line('Palet Plastik 120x100', 20, 'cost_price'), $line('Stretch Film 50cm', 6, 'cost_price', 'KARTON')]);
-        $po('SUP-002', 'GDG-JKT-01', 0, [$line('Pulpen Gel Hitam 0.5mm', 10, 'cost_price', 'BOX'), $line('Spidol Permanen Hitam', 5, 'cost_price', 'BOX')], 'Kebutuhan ATK Januari');
+        $this->rejectedPo = $po('SUP-002', 'GDG-JKT-01', 0, [$line('Pulpen Gel Hitam 0.5mm', 10, 'cost_price', 'BOX'), $line('Spidol Permanen Hitam', 5, 'cost_price', 'BOX')], 'Kebutuhan ATK Januari');
         $cancelled = $po('SUP-003', 'GDG-BDG-01', 8, [$line('Bubble Wrap 125cm x 50m', 5, 'cost_price')], 'Salah supplier');
 
-        $user('manager-cabang');
-        foreach ([$closed, $received, $partial, $sent, $approved] as $order) {
-            $orders->approve($order);
+        foreach ([$closed, $received, $partial, $sent, $approved, $cancelled, $pending] as $order) {
+            $approvals->submit($order);
         }
+        foreach ([$closed, $received, $partial, $sent, $approved, $cancelled] as $order) {
+            $this->approveLevels($order);
+        }
+        $this->approveLevels($pending, 1); // > 10 jt: level 1 (Manager Cabang) selesai, menunggu Super Admin
+        $user('manager-cabang');
         $orders->cancel($cancelled);
-        $pending->update(['status' => PurchaseOrderStatus::PendingApproval]);
         $user('purchasing');
         foreach ([$closed, $received, $partial, $sent] as $order) {
             $orders->send($order); // MAIL_MAILER=log
@@ -388,12 +405,14 @@ class DemoSeeder extends Seeder
         $so('CUST-006', 0, [$line('Lakban Bening 48mm', 12, 'sell_price', null, 3)], 'Menunggu konfirmasi harga');
         $soCancelled = $so('CUST-002', 6, [$line('Kopi Bubuk Robusta 200g', 10, 'sell_price')]);
 
-        $user('manager-cabang');
-        foreach ([$soClosed, $soDelivered, $soPartial, $soPicking, $soApproved, $soCancelled] as $order) {
-            $sales->approve($order);
+        foreach ([$soClosed, $soDelivered, $soPartial, $soPicking, $soApproved, $soCancelled, $soPending] as $order) {
+            $approvals->submit($order);
         }
+        foreach ([$soClosed, $soDelivered, $soPartial, $soPicking, $soApproved, $soCancelled] as $order) {
+            $this->approveLevels($order);
+        }
+        $user('manager-cabang');
         $sales->cancel($soCancelled);
-        $soPending->update(['status' => SalesOrderStatus::PendingApproval]);
 
         $user('admin-gudang');
         foreach ([$soClosed, $soDelivered, $soPartial, $soPicking] as $order) {
@@ -407,5 +426,73 @@ class DemoSeeder extends Seeder
         $ship($soPartial, [24, 30], 5);
         $user('manager-cabang');
         $sales->close($soClosed);
+    }
+
+    /**
+     * Aturan default: PO <= 10 jt -> Manager Cabang; PO > 10 jt -> Manager Cabang lalu Super Admin;
+     * SO, Transfer, Opname, Stok Masuk/Keluar -> Manager Cabang. Plus satu contoh aturan nonaktif dengan approver user.
+     */
+    private function seedApprovalRules(): void
+    {
+        $approvals = app(ApprovalService::class);
+        $manager = 'role:'.Role::findByName('manager-cabang')->id;
+        $super = 'role:'.Role::findByName('super-admin')->id;
+        auth()->setUser(User::firstWhere('email', 'super-admin@inventra.test'));
+        foreach ([
+            [ApprovalDocumentType::PurchaseOrder, 0, 10000000, [$manager]],
+            [ApprovalDocumentType::PurchaseOrder, 10000000, null, [$manager, $super]],
+            [ApprovalDocumentType::SalesOrder, 0, null, [$manager]],
+            [ApprovalDocumentType::Transfer, 0, null, [$manager]],
+            [ApprovalDocumentType::StockOpname, 0, null, [$manager]],
+            [ApprovalDocumentType::StockIn, 0, null, [$manager]],
+            [ApprovalDocumentType::StockOut, 0, null, [$manager]],
+        ] as [$type, $min, $max, $steps]) {
+            $approvals->saveRule(['document_type' => $type->value, 'min_amount' => $min, 'max_amount' => $max, 'steps' => $steps]);
+        }
+        $approvals->saveRule(['document_type' => 'stock_out', 'branch_id' => Branch::firstWhere('code', 'BDG')->id, 'min_amount' => 0, 'max_amount' => 5000000,
+            'is_active' => false, 'steps' => ['user:'.User::firstWhere('email', 'admin-gudang@inventra.test')->id]]);
+    }
+
+    /** Dokumen menunggu approval & yang ditolak (kembali draft) untuk inbox Approval. */
+    private function seedPendingApprovals(Model $internalUse): void
+    {
+        $approvals = app(ApprovalService::class);
+        $admin = User::firstWhere('email', 'admin-gudang@inventra.test');
+
+        auth()->setUser($admin);
+        $approvals->submit($internalUse);
+        $approvals->submit($this->quarantine);
+        $return = app(StockAdjustmentService::class)->save(StockDirection::In, [
+            'warehouse_id' => Warehouse::firstWhere('code', 'GDG-JKT-01')->id, 'date' => today()->toDateString(), 'reason' => 'customer_return', 'notes' => 'Retur Toko Makmur tanpa nota',
+            'items' => Product::where('name', 'Teh Celup Melati isi 25')->get()->map(fn ($p) => ['product_id' => $p->id, 'unit_id' => $p->base_unit_id, 'qty' => 10, 'unit_cost' => $p->cost_price])->all(),
+        ]);
+        $approvals->submit($return);
+        $this->decide($return, 'Lampirkan nota retur dari customer sebelum diajukan ulang.');
+
+        auth()->setUser(User::firstWhere('email', 'purchasing@inventra.test'));
+        $approvals->submit($this->rejectedPo);
+        $this->decide($this->rejectedPo, 'Harga spidol di atas harga kontrak, minta penawaran ulang.');
+    }
+
+    /** Setujui level pending berurutan sebagai user demo pemegang role step (maks. $levels level). */
+    private function approveLevels(Model $doc, int $levels = 99): void
+    {
+        $current = auth()->user();
+        while ($levels-- > 0 && $approval = Approval::for($doc)->where('status', 'pending')->with('role')->first()) {
+            auth()->setUser($approval->user_id ? User::find($approval->user_id) : User::firstWhere('email', "{$approval->role->name}@inventra.test"));
+            app(ApprovalService::class)->approve($approval, $approval->level > 1 ? 'Disetujui sesuai anggaran.' : null);
+        }
+        auth()->setUser($current);
+        $doc->refresh();
+    }
+
+    /** Tolak level pending sebagai user demo pemegang role step. */
+    private function decide(Model $doc, string $reason): void
+    {
+        $current = auth()->user();
+        $approval = Approval::for($doc)->where('status', 'pending')->with('role')->firstOrFail();
+        auth()->setUser(User::firstWhere('email', "{$approval->role->name}@inventra.test"));
+        app(ApprovalService::class)->reject($approval, $reason);
+        auth()->setUser($current);
     }
 }

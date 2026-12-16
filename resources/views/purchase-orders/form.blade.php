@@ -161,10 +161,9 @@
                         <span class="font-label text-label-lg text-on-surface">Total PO</span>
                         <span id="summary-total" class="font-headline text-headline-md text-primary tabular-nums">Rp 0</span>
                     </div>
-                    {{-- Fase 5: ganti dengan aturan approval yang berlaku (mis. "PO di atas Rp 10.000.000 memerlukan 2 level approval"). --}}
                     <div class="rounded border border-outline-variant bg-status-pending-bg px-3 py-2.5 flex items-start gap-2">
                         <span class="material-symbols-outlined icon-16 text-status-pending shrink-0 mt-0.5" aria-hidden="true">verified_user</span>
-                        <p class="font-body text-body-sm text-status-pending text-pretty">PO harus disetujui sebelum dikirim ke supplier dan diterima di gudang.</p>
+                        <p class="font-body text-body-sm text-status-pending text-pretty">{{ $policy }}</p>
                     </div>
                 </section>
             </aside>
@@ -177,12 +176,10 @@
                     <span class="material-symbols-outlined icon-16" aria-hidden="true">save</span>
                     <span class="font-label text-label-md">Simpan Draft</span>
                 </button>
-                @if ($canApprove)
-                    <button type="submit" name="action" value="approve" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary hover:bg-on-primary-container shadow-subtle transition-colors duration-state-change">
-                        <span class="material-symbols-outlined icon-16" aria-hidden="true">send</span>
-                        <span class="font-label text-label-md">Simpan &amp; Setujui</span>
-                    </button>
-                @endif
+                <button type="submit" name="action" value="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary hover:bg-on-primary-container shadow-subtle transition-colors duration-state-change">
+                    <span class="material-symbols-outlined icon-16" aria-hidden="true">send</span>
+                    <span class="font-label text-label-md">Ajukan Approval</span>
+                </button>
             </div>
         </footer>
     </form>

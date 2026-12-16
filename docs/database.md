@@ -51,7 +51,7 @@ Pola sama untuk semua dokumen: header + items.
 | goods_receipt_items | goods_receipt_id, purchase_order_item_id, product_id, batch_id, batch_no, expired_at, location_id, qty (unit PO; satu baris per split batch) |
 | sales_orders | number (SO/…), branch_id, warehouse_id (gudang asal), customer_id, order_date, ship_date, ship_address, status (`App\Enums\SalesOrderStatus`: draft → pending_approval (Fase 5) → approved → picking → partially_delivered → delivered → closed / cancelled), tax_enabled, gross, discount, tax, total, notes, approved_at, approved_by, picking_at, closed_at, created_by, updated_by |
 | sales_order_items | sales_order_id, product_id, unit_id, conversion, qty, qty_delivered (dalam unit_id), price, discount_percent, subtotal |
-| deliveries | number (DO/…), sales_order_id, warehouse_id, delivered_at, status (selalu `posted`), notes, created_by |
+| deliveries | number (SJ/…), sales_order_id, warehouse_id, delivered_at, status (selalu `posted`), notes, created_by |
 | delivery_items | delivery_id, sales_order_item_id, product_id, batch_id, qty (unit SO; satu baris per batch aktual) |
 | transfers | number (TRF/…), from_warehouse_id, to_warehouse_id, date, status (`App\Enums\TransferStatus`: draft → in_transit → received / cancelled), notes, sent_at, sent_by, received_at, received_by, created_by, updated_by |
 | transfer_items | transfer_id, product_id, unit_id, conversion, batch_id (draft: pilihan / null = FEFO; setelah kirim: batch aktual, baris dipecah per batch), qty_sent, qty_received (null sampai diterima), notes (wajib bila ada selisih) |
@@ -63,20 +63,22 @@ Pola sama untuk semua dokumen: header + items.
 
 PO & SO: total dihitung ulang di server (bcmath, pembulatan half-up 2 desimal): `subtotal = qty × price − diskon%`, `gross = Σ qty × price`, `discount = Σ diskon`, `tax = (gross − discount) × config('inventory.tax_rate')%` (env `INVENTORY_TAX_RATE`, default 11) bila `tax_enabled`, `total = gross − discount + tax`. Penerimaan PO meng-update `product_supplier.last_price` (harga per satuan dasar) & `last_purchased_at`. Reservasi SO disimpan di `stock_balances.qty_reserved` baris tanpa batch/lokasi (level produk), sebesar sisa qty belum dikirim × konversi.
 
-Stok Masuk & Stok Keluar manual memakai **satu tabel** `stock_adjustments` dengan kolom `direction` (header & alur sama, beda hanya kolom item yang dipakai). Status: `draft → posted` / `cancelled`; Fase 5 menyisipkan `pending_approval → approved` sebelum `posted`.
+Stok Masuk & Stok Keluar manual memakai **satu tabel** `stock_adjustments` dengan kolom `direction` (header & alur sama, beda hanya kolom item yang dipakai). Status: `draft → pending_approval → approved → posted` / `cancelled` (posting otomatis saat approval level terakhir).
 
 ## Approval
 | Tabel | Kolom penting |
 |---|---|
-| approval_rules | document_type, branch_id (nullable = semua), min_amount, max_amount |
-| approval_rule_steps | approval_rule_id, level, role_id / user_id |
-| approvals | approvable_type, approvable_id, level, approver_id, status (pending/approved/rejected), notes, decided_at |
+| approval_rules | document_type (`App\Enums\ApprovalDocumentType`: purchase_order, sales_order, transfer, stock_opname, stock_in, stock_out), branch_id (nullable = semua), min_amount (eksklusif; 0 = mulai dari 0), max_amount (inklusif, nullable = tak terbatas), is_active |
+| approval_rule_steps | approval_rule_id, level (unik per rule), role_id / user_id (salah satu) |
+| approvals | approvable_type, approvable_id, document_type, warehouse_id, amount (nilai saat diajukan), approval_rule_id, round (pengajuan ke-n), level, role_id / user_id (salinan step), requested_by, approver_id, status (`App\Enums\ApprovalStatus`: waiting → pending → approved / rejected), notes, decided_at |
+
+Satu baris per level per pengajuan dibuat saat submit (level 1 `pending`, sisanya `waiting`) sehingga perubahan aturan tidak memengaruhi dokumen yang sedang berjalan. Tanpa aturan yang cocok → satu baris `approved` dengan catatan sistem (disetujui otomatis). Reject menghapus level `waiting` ronde itu; batal dokumen menghapus baris pending/waiting.
 
 ## Lain-lain
 | Tabel | Kolom penting |
 |---|---|
 | activity_log | dari spatie/laravel-activitylog |
-| notifications | bawaan Laravel |
+| notifications | bawaan Laravel (`App\Notifications\ApprovalNotification`, data: event, title, message, url, icon, tone) |
 | settings | key, value (mis. expiry_alert_days) — Fase 6; sementara `config/inventory.php` |
 | personal_access_tokens | bawaan Sanctum (mobile) |
 

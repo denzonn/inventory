@@ -10,6 +10,7 @@ use App\Models\StockMovement;
 use App\Models\StockOpname;
 use App\Models\Transfer;
 use App\Models\Warehouse;
+use App\Services\ApprovalService;
 use App\Services\StockService;
 use App\Services\TransferService;
 
@@ -28,6 +29,12 @@ function trfStock(Warehouse $warehouse, Product $product, ?string $batchNo = nul
 {
     return (float) StockBalance::where('warehouse_id', $warehouse->id)->where('product_id', $product->id)
         ->when($batchNo, fn ($q) => $q->whereHas('batch', fn ($b) => $b->where('batch_no', $batchNo)))->sum('qty_on_hand');
+}
+
+/** Draft lalu diajukan; tanpa aturan approval = disetujui otomatis (boleh dikirim). */
+function approvedTransfer(array $payload): Transfer
+{
+    return app(ApprovalService::class)->submit(app(TransferService::class)->save($payload));
 }
 
 function transferPayload(array $overrides = [], array $item = []): array
@@ -51,6 +58,9 @@ it('saves a draft without touching stock, sends with FEFO split per batch and re
         ->and($transfer->status)->toBe(TransferStatus::Draft)
         ->and(StockMovement::where('type', 'transfer_out')->count())->toBe(0);
 
+    $this->post("/transfers/{$transfer->id}/send")->assertSessionHasErrors('items'); // belum disetujui
+    $this->post("/transfers/{$transfer->id}/submit")->assertSessionHasNoErrors();
+    expect($transfer->fresh()->status)->toBe(TransferStatus::Approved);
     $this->post("/transfers/{$transfer->id}/send")->assertSessionHasNoErrors();
     $transfer->refresh()->load('items.batch');
     expect($transfer->status)->toBe(TransferStatus::InTransit)
@@ -70,7 +80,7 @@ it('saves a draft without touching stock, sends with FEFO split per batch and re
 it('requires a note for a receive difference and does not return the shortfall to the source', function () {
     $this->actingAs(userWithRole('manager-cabang', [$this->jkt, $this->bdg]));
     $service = app(TransferService::class);
-    $transfer = $service->send($service->save(transferPayload([], ['qty' => 5, 'batch_id' => null])));
+    $transfer = $service->send(approvedTransfer(transferPayload([], ['qty' => 5, 'batch_id' => null])));
     $item = $transfer->items()->first();
 
     $this->post("/transfers/{$transfer->id}/receive", ['items' => [$item->id => ['qty_received' => 3]]])->assertSessionHasErrors('items');
@@ -87,19 +97,21 @@ it('requires a note for a receive difference and does not return the shortfall t
     $this->get("/transfers/{$transfer->id}")->assertOk()->assertSee('2 rusak di jalan')->assertSee('mencatat penerimaan dengan selisih');
 });
 
-it('cancels only drafts and validates warehouses and stock', function () {
+it('cancels only before sending and validates warehouses and stock', function () {
     $this->actingAs(userWithRole('manager-cabang', [$this->jkt, $this->bdg]));
 
     $this->post('/transfers', transferPayload(['to_warehouse_id' => $this->from->id]))->assertSessionHasErrors('to_warehouse_id');
-    $this->post('/transfers', transferPayload(['action' => 'send'], ['qty' => 100]))->assertSessionHasErrors('items');
+    $this->post('/transfers', transferPayload(['action' => 'submit'], ['qty' => 100]))->assertSessionHasNoErrors();
     $draft = Transfer::first();
-    expect($draft->status)->toBe(TransferStatus::Draft); // draft tetap tersimpan, kirim gagal
+    expect($draft->status)->toBe(TransferStatus::Approved);
+    $this->post("/transfers/{$draft->id}/send")->assertSessionHasErrors('items'); // stok tidak cukup
+    expect($draft->fresh()->status)->toBe(TransferStatus::Approved);
 
     $this->post("/transfers/{$draft->id}/cancel")->assertSessionHasNoErrors();
     expect($draft->fresh()->status)->toBe(TransferStatus::Cancelled);
     $this->post("/transfers/{$draft->id}/send")->assertSessionHasErrors('items');
 
-    $sent = app(TransferService::class)->send(app(TransferService::class)->save(transferPayload()));
+    $sent = app(TransferService::class)->send(approvedTransfer(transferPayload()));
     $this->post("/transfers/{$sent->id}/cancel")->assertSessionHasErrors('items');
     $this->put("/transfers/{$sent->id}", transferPayload())->assertSessionHasErrors('items');
 });
@@ -107,7 +119,7 @@ it('cancels only drafts and validates warehouses and stock', function () {
 it('scopes transfers to source/destination access', function () {
     $service = app(TransferService::class);
     $this->actingAs(userWithRole('manager-cabang', [$this->jkt, $this->bdg]));
-    $transfer = $service->send($service->save(transferPayload()));
+    $transfer = $service->send(approvedTransfer(transferPayload()));
 
     // User cabang BDG (tujuan): lihat & terima, tidak boleh membuat dari gudang JKT.
     $this->actingAs(userWithRole('admin-gudang', $this->bdg));
@@ -117,7 +129,7 @@ it('scopes transfers to source/destination access', function () {
     expect($transfer->fresh()->status)->toBe(TransferStatus::Received);
 
     // User cabang JKT (asal) tidak boleh menerima.
-    $other = $service->send($service->save(transferPayload()));
+    $other = $service->send(approvedTransfer(transferPayload()));
     $this->actingAs(userWithRole('admin-gudang', $this->jkt));
     $this->post("/transfers/{$other->id}/receive")->assertForbidden();
 
@@ -135,11 +147,11 @@ it('renders the list, form, detail and surat jalan PDF', function () {
     $this->actingAs(userWithRole('manager-cabang', [$this->jkt, $this->bdg]));
     $service = app(TransferService::class);
     $draft = $service->save(transferPayload());
-    $sent = $service->send($service->save(transferPayload([], ['qty' => 2])));
+    $sent = $service->send(approvedTransfer(transferPayload([], ['qty' => 2])));
 
     $this->get('/transfers')->assertOk()->assertSee($draft->number)->assertSee('Dalam Perjalanan');
     $this->get('/transfers/create')->assertOk()->assertSee('Transfer Baru')->assertSee('Daftar Barang Transfer');
-    $this->get("/transfers/{$draft->id}")->assertOk()->assertSee('Simpan &amp; Kirim', false)->assertSee($this->product->sku);
+    $this->get("/transfers/{$draft->id}")->assertOk()->assertSee('Ajukan Approval')->assertSee($this->product->sku);
     $this->get("/transfers/{$sent->id}")->assertOk()->assertSee('Terima Barang')->assertSee('qty_received', false)->assertSee('mengirim barang');
     $this->get("/transfers/{$sent->id}/print")->assertOk()->assertHeader('content-type', 'application/pdf');
     $this->get(route('transfers.row', ['q' => $this->product->sku, 'warehouse_id' => $this->from->id, 'i' => 'n1']))->assertOk()->assertSee('B-NEAR');
@@ -148,9 +160,9 @@ it('renders the list, form, detail and surat jalan PDF', function () {
 it('cannot send from or receive into a warehouse frozen by an opname', function () {
     $service = app(TransferService::class);
     $this->actingAs(userWithRole('super-admin'));
-    $transfer = $service->save(transferPayload());
+    $transfer = approvedTransfer(transferPayload());
     StockOpname::create(['number' => 'OPN-T', 'warehouse_id' => $this->from->id, 'freeze' => true, 'status' => 'in_progress', 'scope' => 'all']);
 
     expect(fn () => $service->send($transfer))->toThrow(StockException::class, 'dibekukan');
-    expect($transfer->fresh()->status)->toBe(TransferStatus::Draft);
+    expect($transfer->fresh()->status)->toBe(TransferStatus::Approved);
 });

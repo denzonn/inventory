@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\ApprovalController;
+use App\Http\Controllers\ApprovalRuleController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\BranchController;
@@ -11,6 +13,7 @@ use App\Http\Controllers\ExpiryController;
 use App\Http\Controllers\GoodsReceiptController;
 use App\Http\Controllers\LabelController;
 use App\Http\Controllers\LocationController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductTransferController;
 use App\Http\Controllers\PurchaseOrderController;
@@ -107,10 +110,10 @@ Route::middleware('auth')->group(function () {
                 Route::get('row', 'row')->name('row');
                 Route::post('/', 'store')->name('store');
                 Route::put('{stockAdjustment}', 'update')->name('update');
+                Route::post('{stockAdjustment}/submit', 'submit')->name('submit');
             });
             Route::get('{stockAdjustment}', 'show')->middleware('can:stok.view')->name('show');
             Route::middleware('can:stok.update')->group(function () {
-                Route::post('{stockAdjustment}/post', 'post')->name('post');
                 Route::post('{stockAdjustment}/cancel', 'cancel')->name('cancel');
             });
         });
@@ -127,13 +130,14 @@ Route::middleware('auth')->group(function () {
         Route::get('search', 'search')->name('search');
     });
 
-    // Transfer Gudang (transfer.*): create = draft, update = kirim/terima/batal
+    // Transfer Gudang (transfer.*): create = draft & ajukan approval, update = kirim (setelah disetujui)/terima/batal
     Route::controller(TransferController::class)->prefix('transfers')->name('transfers.')->group(function () {
         Route::get('/', 'index')->middleware('can:transfer.view')->name('index');
         Route::middleware('can:transfer.create')->group(function () {
             Route::get('create', 'create')->name('create');
             Route::post('/', 'store')->name('store');
             Route::put('{transfer}', 'update')->name('update');
+            Route::post('{transfer}/submit', 'submit')->name('submit');
         });
         Route::get('{transfer}', 'show')->middleware('can:transfer.view')->name('show');
         Route::get('{transfer}/print', 'print')->middleware('can:transfer.view')->name('print');
@@ -159,7 +163,7 @@ Route::middleware('auth')->group(function () {
         });
     });
 
-    // Purchase Order (purchase-order.*): create = draft, approve = setujui (Fase 4: langsung; Fase 5: alur approval), update = kirim email/tutup/batal
+    // Purchase Order (purchase-order.*): create = draft & ajukan approval, update = kirim email/tutup/batal (keputusan approval: approvals.*)
     Route::controller(PurchaseOrderController::class)->prefix('purchase-orders')->name('purchase-orders.')->group(function () {
         Route::get('/', 'index')->middleware('can:purchase-order.view')->name('index');
         Route::middleware('can:purchase-order.create')->group(function () {
@@ -167,12 +171,12 @@ Route::middleware('auth')->group(function () {
             Route::post('/', 'store')->name('store');
             Route::get('{purchaseOrder}/edit', 'edit')->name('edit');
             Route::put('{purchaseOrder}', 'update')->name('update');
+            Route::post('{purchaseOrder}/submit', 'submit')->name('submit');
         });
         Route::middleware('can:purchase-order.view')->group(function () {
             Route::get('{purchaseOrder}', 'show')->name('show');
             Route::get('{purchaseOrder}/print', 'print')->name('print');
         });
-        Route::post('{purchaseOrder}/approve', 'approve')->middleware('can:purchase-order.approve')->name('approve');
         Route::middleware('can:purchase-order.update')->group(function () {
             Route::post('{purchaseOrder}/send', 'send')->name('send');
             Route::post('{purchaseOrder}/close', 'close')->name('close');
@@ -187,7 +191,7 @@ Route::middleware('auth')->group(function () {
         Route::get('{goodsReceipt}', 'show')->name('show');
     });
 
-    // Sales Order (sales-order.*): approve = setujui + reservasi stok, update = picking/tutup/batal
+    // Sales Order (sales-order.*): create = draft & ajukan approval (reservasi saat disetujui), update = picking/tutup/batal
     Route::controller(SalesOrderController::class)->prefix('sales-orders')->name('sales-orders.')->group(function () {
         Route::get('/', 'index')->middleware('can:sales-order.view')->name('index');
         Route::middleware('can:sales-order.create')->group(function () {
@@ -195,12 +199,12 @@ Route::middleware('auth')->group(function () {
             Route::post('/', 'store')->name('store');
             Route::get('{salesOrder}/edit', 'edit')->name('edit');
             Route::put('{salesOrder}', 'update')->name('update');
+            Route::post('{salesOrder}/submit', 'submit')->name('submit');
         });
         Route::middleware('can:sales-order.view')->group(function () {
             Route::get('{salesOrder}', 'show')->name('show');
             Route::get('{salesOrder}/picking-list', 'pickingList')->name('picking-list');
         });
-        Route::post('{salesOrder}/approve', 'approve')->middleware('can:sales-order.approve')->name('approve');
         Route::middleware('can:sales-order.update')->group(function () {
             Route::post('{salesOrder}/picking', 'picking')->name('picking');
             Route::post('{salesOrder}/close', 'close')->name('close');
@@ -214,6 +218,22 @@ Route::middleware('auth')->group(function () {
         Route::get('deliveries/{delivery}', [DeliveryController::class, 'show'])->name('deliveries.show');
         Route::get('deliveries/{delivery}/print', [DeliveryController::class, 'print'])->name('deliveries.print');
     });
+
+    // Approval: inbox untuk semua user login (hak memutuskan = step aturan, dicek ApprovalService::canDecide)
+    Route::get('approvals', [ApprovalController::class, 'index'])->name('approvals.index');
+    Route::post('approvals/{approval}/approve', [ApprovalController::class, 'approve'])->name('approvals.approve');
+    Route::post('approvals/{approval}/reject', [ApprovalController::class, 'reject'])->name('approvals.reject');
+    // Aturan Approval (pengaturan.*)
+    Route::get('approval-rules', [ApprovalRuleController::class, 'index'])->middleware('can:pengaturan.view')->name('approval-rules.index');
+    Route::middleware('can:pengaturan.update')->group(function () {
+        Route::post('approval-rules', [ApprovalRuleController::class, 'store'])->name('approval-rules.store');
+        Route::put('approval-rules/{approvalRule}', [ApprovalRuleController::class, 'update'])->name('approval-rules.update');
+        Route::delete('approval-rules/{approvalRule}', [ApprovalRuleController::class, 'destroy'])->name('approval-rules.destroy');
+    });
+
+    // Notifikasi (dropdown lonceng header)
+    Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+    Route::get('notifications/{notification}', [NotificationController::class, 'show'])->name('notifications.show');
 
     // Pengguna & role (permission pengaturan.*)
     Route::get('users', [UserController::class, 'index'])->middleware('can:pengaturan.view')->name('users.index');

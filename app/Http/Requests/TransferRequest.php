@@ -14,7 +14,7 @@ class TransferRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'action' => ['required', Rule::in(['draft', 'send'])],
+            'action' => ['required', Rule::in(['draft', 'submit'])],
             'from_warehouse_id' => ['required', 'integer', Rule::in($this->user()->accessibleWarehouseIds())],
             'to_warehouse_id' => ['required', 'integer', 'different:from_warehouse_id', Rule::exists('warehouses', 'id')->where('is_active', true)],
             'date' => ['required', 'date', 'before_or_equal:today'],

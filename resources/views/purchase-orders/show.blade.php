@@ -12,7 +12,7 @@
         $received = in_array($status, [Status::Received, Status::Closed], true);
         $steps = [
             ['Draft', $stamp($po->created_at), null, true],
-            ['Approval', $po->approved_at ? 'Langsung' : ($status === Status::PendingApproval ? 'Menunggu' : '—'), null, (bool) $po->approved_at],
+            ['Approval', $po->approved_at ? 'Selesai' : ($status === Status::PendingApproval ? 'Menunggu' : '—'), $status === Status::PendingApproval ? 'text-status-pending' : null, (bool) $po->approved_at],
             ['Disetujui', $stamp($po->approved_at), null, (bool) $po->approved_at],
             ['Dikirim ke Supplier', $po->sent_at ? $stamp($po->sent_at) : '—', null, $po->sent_at || $percent > 0],
             ['Diterima', $received ? 'Penuh (100%)' : ($percent > 0 ? "Sebagian ({$percent}%)" : '—'), $percent > 0 && ! $received ? 'text-status-pending' : null, $received],
@@ -57,9 +57,8 @@
             @if ($canUpdate && in_array($status, [Status::Draft, Status::PendingApproval, Status::Approved, Status::Sent], true))
                 @include('orders._action-form', ['route' => route('purchase-orders.cancel', $po), 'icon' => 'cancel', 'label' => 'Batalkan', 'class' => 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline bg-surface text-status-rejected hover:bg-status-rejected-bg transition-colors duration-state-change', 'confirm' => "Batalkan {$po->number}?"])
             @endif
-            {{-- Fase 5: ganti dengan "Ajukan Approval" (draft -> pending_approval) + keputusan di halaman Approval. --}}
-            @if ($po->isDraft() && $user->can('purchase-order.approve'))
-                @include('orders._action-form', ['route' => route('purchase-orders.approve', $po), 'icon' => 'verified', 'label' => 'Setujui', 'class' => $primary])
+            @if ($po->isDraft() && $user->can('purchase-order.create'))
+                @include('orders._action-form', ['route' => route('purchase-orders.submit', $po), 'icon' => 'send', 'label' => 'Ajukan Approval', 'class' => $primary])
             @endif
             @if ($status->receivable() && $user->can('stok.create'))
                 <a href="{{ route('goods-receipts.create', ['purchase_order' => $po->id]) }}" class="{{ $primary }}">
@@ -211,7 +210,7 @@
         </div>
 
         <aside class="lg:col-span-4 flex flex-col gap-5">
-            @include('orders._approval', ['doc' => $po, 'note' => 'Persetujuan langsung · Hak approve PO'])
+            @include('approvals._timeline', ['doc' => $po])
             @include('orders._activities')
         </aside>
     </div>

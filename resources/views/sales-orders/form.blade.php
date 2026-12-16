@@ -157,18 +157,16 @@
         </div>
 
         <footer class="bg-surface rounded border border-outline-variant px-5 py-3.5 shadow-subtle flex flex-wrap items-center justify-between gap-3">
-            <span class="font-body text-body-sm text-muted">Sesuaikan kuantitas item yang melebihi stok sebelum disetujui (stok direservasi saat disetujui).</span>
+            <span class="font-body text-body-sm text-muted">Sesuaikan kuantitas item yang melebihi stok sebelum mengajukan approval.</span>
             <div class="flex items-center gap-2.5">
                 <button type="submit" name="action" value="draft" class="inline-flex items-center gap-1.5 px-4 py-2 rounded border border-outline bg-surface text-on-surface hover:bg-surface-container-low transition-colors duration-state-change">
                     <span class="material-symbols-outlined icon-16" aria-hidden="true">save</span>
                     <span class="font-label text-label-md">Simpan Draft</span>
                 </button>
-                @if ($canApprove)
-                    <button type="submit" name="action" value="approve" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary hover:bg-on-primary-container shadow-subtle transition-colors duration-state-change">
-                        <span class="material-symbols-outlined icon-16" aria-hidden="true">send</span>
-                        <span class="font-label text-label-md">Simpan &amp; Setujui</span>
-                    </button>
-                @endif
+                <button type="submit" name="action" value="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary hover:bg-on-primary-container shadow-subtle transition-colors duration-state-change">
+                    <span class="material-symbols-outlined icon-16" aria-hidden="true">send</span>
+                    <span class="font-label text-label-md">Ajukan Approval</span>
+                </button>
             </div>
         </footer>
     </form>

@@ -11,6 +11,7 @@ use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Models\StockOpname;
 use App\Models\Warehouse;
+use App\Services\ApprovalService;
 use App\Services\StockOpnameService;
 use App\Services\StockService;
 
@@ -69,6 +70,9 @@ it('freezes the warehouse while a frozen opname runs, except the opname posting 
     $this->stock->receive($other->id, $this->b, 1, MovementType::AdjustmentIn); // gudang lain tidak terpengaruh
 
     $this->opnames->count($opname, $opname->items->mapWithKeys(fn ($i) => [$i->id => ['qty' => $i->product_id === $this->a->id ? 7 : 22]])->all());
+    expect(fn () => $this->opnames->post($opname))->toThrow(StockException::class, 'setelah disetujui');
+    app(ApprovalService::class)->submit($opname); // tanpa aturan: disetujui otomatis, gudang tetap beku sampai posting
+    expect(fn () => $this->stock->receive($this->warehouse->id, $this->b, 1, MovementType::AdjustmentIn))->toThrow(StockException::class, 'dibekukan');
     $this->opnames->post($opname);
 
     expect(opnameOnHand($this->a))->toBe(7.0)
@@ -77,14 +81,15 @@ it('freezes the warehouse while a frozen opname runs, except the opname posting 
     expect((float) StockBalance::where('warehouse_id', $this->warehouse->id)->where('product_id', $this->b->id)->sum('qty_on_hand'))->toBe(23.0);
 });
 
-it('requires every item counted before posting and only re-stamps changed rows', function () {
+it('requires every item counted before submitting and only re-stamps changed rows', function () {
     $staff = userWithRole('staff-gudang', $this->branch);
     $this->actingAs(userWithRole('admin-gudang', $this->branch));
     $opname = startOpname();
     [$itemA, $itemB] = [$opname->items->firstWhere('product_id', $this->a->id), $opname->items->firstWhere('product_id', $this->b->id)];
 
     $this->post("/stock-opnames/{$opname->id}/counts", ['counts' => [$itemA->id => ['qty' => 10, 'notes' => 'cocok']]])->assertSessionHasNoErrors();
-    $this->post("/stock-opnames/{$opname->id}/post")->assertSessionHasErrors('items');
+    $this->post("/stock-opnames/{$opname->id}/counts", ['action' => 'submit'])->assertSessionHasErrors('items'); // B belum dihitung
+    $this->post("/stock-opnames/{$opname->id}/post")->assertSessionHasErrors('items'); // belum disetujui
 
     // Penghitung kedua menyimpan baris lain; baris A (tidak berubah) tetap milik penghitung pertama.
     $this->actingAs($staff);
@@ -92,9 +97,13 @@ it('requires every item counted before posting and only re-stamps changed rows',
     expect($itemA->fresh()->counted_by)->not->toBe($staff->id)
         ->and($itemB->fresh()->counted_by)->toBe($staff->id)
         ->and((float) $itemB->fresh()->qty_diff)->toBe(-1.0);
-    $this->post("/stock-opnames/{$opname->id}/post")->assertForbidden(); // staff tanpa opname.update
+    $this->post("/stock-opnames/{$opname->id}/counts", ['action' => 'submit'])->assertForbidden(); // staff tanpa opname.update
+    $this->post("/stock-opnames/{$opname->id}/post")->assertForbidden();
 
     $this->actingAs(userWithRole('admin-gudang', $this->branch));
+    $this->post("/stock-opnames/{$opname->id}/counts", ['action' => 'submit'])->assertSessionHasNoErrors();
+    expect($opname->fresh()->status)->toBe(OpnameStatus::Approved);
+    $this->get("/stock-opnames/{$opname->id}")->assertOk()->assertSee('Posting Penyesuaian')->assertSee('Riwayat Approval');
     $this->post("/stock-opnames/{$opname->id}/post")->assertSessionHasNoErrors();
     expect($opname->fresh()->status)->toBe(OpnameStatus::Posted)
         ->and(opnameOnHand($this->b))->toBe(19.0);
@@ -113,7 +122,7 @@ it('accounts for movements between snapshot and count in a non-frozen opname', f
     expect((float) $item->fresh()->qty_diff)->toBe(-1.0);
 
     $this->opnames->count($opname, [$opname->items->firstWhere('product_id', $this->a->id)->id => ['qty' => 10]]);
-    $this->opnames->post($opname);
+    $this->opnames->post(app(ApprovalService::class)->submit($opname));
     expect(opnameOnHand($this->b))->toBe(25.0);
 });
 
@@ -129,7 +138,7 @@ it('creates & starts a session from the modal, renders pages and scopes by wareh
     expect($opname->status)->toBe(OpnameStatus::InProgress)->and($opname->freeze)->toBeTrue();
 
     $this->get('/stock-opnames')->assertOk()->assertSee($opname->number)->assertSee('Lokasi (A-01)')->assertSee('0 / 1');
-    $this->get("/stock-opnames/{$opname->id}")->assertOk()->assertSee('Transaksi gudang dibekukan')->assertSee('Posting Penyesuaian')->assertSee($this->a->sku);
+    $this->get("/stock-opnames/{$opname->id}")->assertOk()->assertSee('Transaksi gudang dibekukan')->assertSee('Selesai &amp; Ajukan Approval', false)->assertSee($this->a->sku);
 
     $this->actingAs(userWithRole('admin-gudang', Branch::factory()->create()));
     $this->get("/stock-opnames/{$opname->id}")->assertNotFound();

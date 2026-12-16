@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /** Pengiriman / surat jalan (DO/...) dari SO; langsung diposting saat dibuat. */
+    /** Pengiriman / surat jalan (SJ/...) dari SO; langsung diposting saat dibuat. */
     public function up(): void
     {
         Schema::create('deliveries', function (Blueprint $table) {

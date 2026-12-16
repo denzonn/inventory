@@ -173,6 +173,8 @@
         </section>
     </form>
 
+    @include('approvals._timeline', ['doc' => $opname])
+
     <footer class="sticky bottom-0 z-10 bg-surface rounded border border-outline-variant shadow-subtle px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <span class="font-body text-body-sm text-on-surface-variant tabular-nums">
             @if ($opname->status === OpnameStatus::Posted)
@@ -201,12 +203,13 @@
                     <span class="font-label text-label-md">Simpan</span>
                 </button>
             @endif
-            @if ($opname->isCounting() && $canManage)
-                {{-- Fase 5: ajukan approval sebelum posting. --}}
-                <button type="button" disabled title="Tersedia setelah modul Approval (Fase 5)" class="inline-flex items-center gap-1.5 px-4 py-2 rounded border border-primary bg-surface text-primary opacity-60 cursor-not-allowed">
+            @if ($canCount && $canManage)
+                <button type="submit" form="count-form" name="action" value="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded border border-primary bg-surface text-primary hover:bg-primary-container transition-colors duration-state-change">
                     <span class="material-symbols-outlined icon-16" aria-hidden="true">send</span>
                     <span class="font-label text-label-md">Selesai &amp; Ajukan Approval</span>
                 </button>
+            @endif
+            @if ($opname->status === OpnameStatus::Approved && $canManage)
                 <button type="submit" form="post-form" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-primary text-on-primary hover:bg-on-primary-container shadow-subtle transition-colors duration-state-change">
                     <span class="material-symbols-outlined icon-16" aria-hidden="true">fact_check</span>
                     <span class="font-label text-label-md">Posting Penyesuaian</span>

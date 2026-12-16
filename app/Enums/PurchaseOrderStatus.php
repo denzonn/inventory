@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Status PO: draft -> pending_approval -> approved -> sent -> partially_received -> received -> closed | cancelled.
- * Fase 4: draft langsung disetujui (PurchaseOrderService::approve); Fase 5 menyisipkan pending_approval.
+ * draft -> pending_approval -> approved lewat ApprovalService.
  */
 enum PurchaseOrderStatus: string
 {

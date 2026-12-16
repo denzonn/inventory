@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Status stock opname. Fase 3: draft -> in_progress -> posted | cancelled.
- * Fase 5 menyisipkan pending_approval -> approved sebelum posted (lihat StockOpnameService::post).
+ * pending_approval -> approved lewat ApprovalService; posting tetap aksi terpisah (StockOpnameService::post).
  */
 enum OpnameStatus: string
 {

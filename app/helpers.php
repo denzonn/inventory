@@ -28,3 +28,11 @@ if (! function_exists('input_number')) {
         return is_string($value) && $value !== '' ? str_replace(['.', ','], ['', '.'], $value) : $value;
     }
 }
+
+if (! function_exists('initials')) {
+    /** Inisial avatar: initials("Rizky Pratama") => "RP". */
+    function initials(?string $name): string
+    {
+        return collect(explode(' ', trim((string) $name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('') ?: '?';
+    }
+}

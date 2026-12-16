@@ -8,6 +8,7 @@ use App\Http\Controllers\Concerns\HandlesOrders;
 use App\Http\Requests\SalesOrderRequest;
 use App\Models\Customer;
 use App\Models\SalesOrder;
+use App\Services\ApprovalService;
 use App\Services\LabelService;
 use App\Services\SalesOrderService;
 use App\Services\StockService;
@@ -15,12 +16,12 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-/** Sales Order: list, form draft, detail (+panel pengiriman FEFO), setujui = reservasi (Fase 4), picking, tutup, batal, picking list PDF. */
+/** Sales Order: list, form draft, detail (+panel pengiriman FEFO), ajukan approval (reservasi saat disetujui), picking, tutup, batal, picking list PDF. */
 class SalesOrderController extends Controller
 {
     use HandlesOrders;
 
-    public function __construct(private SalesOrderService $orders) {}
+    public function __construct(private SalesOrderService $orders, private ApprovalService $approvals) {}
 
     public function index(Request $request)
     {
@@ -80,11 +81,11 @@ class SalesOrderController extends Controller
         return $this->persist($request, $this->authorizeOrder($request, $salesOrder));
     }
 
-    public function approve(Request $request, SalesOrder $salesOrder)
+    public function submit(Request $request, SalesOrder $salesOrder)
     {
         $so = $this->authorizeOrder($request, $salesOrder);
 
-        return $this->attempt(fn () => $this->orders->approve($so), "SO {$so->number} disetujui. Stok sudah direservasi.");
+        return $this->attempt(fn () => $this->approvals->submit($so), "SO {$so->number} diajukan untuk approval.");
     }
 
     public function picking(Request $request, SalesOrder $salesOrder)
@@ -121,22 +122,21 @@ class SalesOrderController extends Controller
 
     private function persist(SalesOrderRequest $request, ?SalesOrder $so = null)
     {
-        $approve = $request->input('action') === 'approve';
-        abort_if($approve && ! $request->user()->can('sales-order.approve'), 403);
+        $submit = $request->input('action') === 'submit';
         try {
             $so = $this->orders->save($request->validated(), $so);
         } catch (StockException $e) {
             return back()->withErrors(['items' => $e->getMessage()])->withInput();
         }
-        if ($approve) {
+        if ($submit) {
             try {
-                $this->orders->approve($so);
+                $this->approvals->submit($so);
             } catch (StockException $e) {
-                return redirect($so->url())->withErrors(['items' => "Draft {$so->number} tersimpan, tetapi gagal disetujui: ".$e->getMessage()]);
+                return redirect($so->url())->withErrors(['items' => "Draft {$so->number} tersimpan, tetapi gagal diajukan: ".$e->getMessage()]);
             }
         }
 
-        return redirect($so->url())->with('status', "SO {$so->number} ".($approve ? 'disimpan & disetujui. Stok sudah direservasi.' : 'disimpan sebagai draft.'));
+        return redirect($so->url())->with('status', "SO {$so->number} ".($submit ? 'diajukan untuk approval.' : 'disimpan sebagai draft.'));
     }
 
     private function form(Request $request, SalesOrder $so)
@@ -151,7 +151,6 @@ class SalesOrderController extends Controller
             'customers' => Customer::where('is_active', true)->orWhere('id', $so->customer_id)->orderBy('name')->get(),
             'products' => $this->productOptions('sell_price'),
             'stock' => $this->stockByWarehouse($warehouses->pluck('id')->all()),
-            'canApprove' => $request->user()->can('sales-order.approve'),
         ]);
     }
 

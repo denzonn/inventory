@@ -74,7 +74,10 @@ Aturan bisnis per fitur. Platform: **W** = web, **M** = mobile.
 ## 13. Approval (W, M)
 - Generik untuk dokumen: PO, SO, Transfer, Adjustment/Opname, Stok keluar manual.
 - Aturan approval dikonfigurasi per tipe dokumen + cabang + range nominal; bisa multi-level berurutan.
-- Approver: approve / reject (wajib alasan). Reject → dokumen kembali ke `draft`.
+- Nilai pembanding per tipe: total PO/SO; nilai pokok barang untuk transfer & stok masuk/keluar; nilai absolut selisih untuk opname. Range: lebih dari min s/d max (min 0 = mulai 0). Tanpa aturan yang cocok → disetujui otomatis (tercatat).
+- Approver: role atau user tertentu per level, harus punya akses cabang/gudang dokumen dan bukan pengaju (kecuali super-admin).
+- Approve / reject (wajib alasan). Reject → dokumen kembali ke `draft` (opname: kembali ke penghitungan) dan bisa diajukan ulang.
+- Efek level terakhir: SO mereservasi stok, stok masuk/keluar langsung terposting; transfer dikirim & opname diposting sebagai aksi terpisah setelah disetujui.
 - Notifikasi ke approver berikutnya (in-app, email, push mobile).
 - Semua keputusan tercatat (siapa, kapan, catatan).
 

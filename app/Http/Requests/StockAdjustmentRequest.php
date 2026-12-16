@@ -31,7 +31,7 @@ class StockAdjustmentRequest extends FormRequest
         $warehouseId = (int) $this->input('warehouse_id');
 
         return [
-            'action' => ['required', Rule::in(['draft', 'post'])],
+            'action' => ['required', Rule::in(['draft', 'submit'])],
             'warehouse_id' => ['required', 'integer', Rule::in($this->user()->accessibleWarehouseIds())],
             'date' => ['required', 'date', 'before_or_equal:today'],
             'reason' => ['required', Rule::in(array_map(fn ($r) => $r->value, $this->direction()->reasons()))],

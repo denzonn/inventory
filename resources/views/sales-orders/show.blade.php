@@ -12,7 +12,7 @@
         $delivered = in_array($status, [Status::Delivered, Status::Closed], true);
         $steps = [
             ['Draft', $stamp($so->created_at), null, true],
-            ['Approval', $so->approved_at ? $stamp($so->approved_at) : ($status === Status::PendingApproval ? 'Menunggu' : '—'), null, (bool) $so->approved_at],
+            ['Approval', $so->approved_at ? $stamp($so->approved_at) : ($status === Status::PendingApproval ? 'Menunggu' : '—'), $status === Status::PendingApproval ? 'text-status-pending' : null, (bool) $so->approved_at],
             ['Disetujui', $so->approved_at ? 'Stok Direservasi' : '—', $so->approved_at ? 'text-status-approved' : null, (bool) $so->approved_at],
             ['Picking', $so->picking_at ? $stamp($so->picking_at) : ($percent > 0 ? 'Dilewati' : '—'), null, $so->picking_at || $percent > 0],
             ['Dikirim', $delivered ? 'Penuh (100%)' : ($percent > 0 ? "Sebagian ({$percent}%)" : '—'), $percent > 0 && ! $delivered ? 'text-status-pending' : null, $delivered],
@@ -66,9 +66,8 @@
             @if ($canUpdate && in_array($status, [Status::Draft, Status::PendingApproval, Status::Approved, Status::Picking], true))
                 @include('orders._action-form', ['route' => route('sales-orders.cancel', $so), 'icon' => 'cancel', 'label' => 'Batalkan', 'class' => 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-outline bg-surface text-status-rejected hover:bg-status-rejected-bg transition-colors duration-state-change', 'confirm' => "Batalkan {$so->number}? Reservasi stok akan dilepas."])
             @endif
-            {{-- Fase 5: ganti dengan "Ajukan Approval" (draft -> pending_approval); reservasi saat approval terakhir. --}}
-            @if ($so->isDraft() && $user->can('sales-order.approve'))
-                @include('orders._action-form', ['route' => route('sales-orders.approve', $so), 'icon' => 'verified', 'label' => 'Setujui & Reservasi Stok', 'class' => $primary])
+            @if ($so->isDraft() && $user->can('sales-order.create'))
+                @include('orders._action-form', ['route' => route('sales-orders.submit', $so), 'icon' => 'send', 'label' => 'Ajukan Approval', 'class' => $primary])
             @endif
         </div>
     </div>
@@ -209,7 +208,7 @@
         </div>
 
         <aside class="lg:col-span-4 flex flex-col gap-5">
-            @include('orders._approval', ['doc' => $so, 'note' => 'Persetujuan langsung · Stok Direservasi'])
+            @include('approvals._timeline', ['doc' => $so])
             @include('orders._activities')
         </aside>
     </div>

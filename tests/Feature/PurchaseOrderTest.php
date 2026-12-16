@@ -3,6 +3,7 @@
 use App\Enums\MovementType;
 use App\Enums\PurchaseOrderStatus;
 use App\Mail\PurchaseOrderMail;
+use App\Models\Approval;
 use App\Models\Batch;
 use App\Models\Branch;
 use App\Models\GoodsReceipt;
@@ -15,6 +16,7 @@ use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\Warehouse;
+use App\Services\ApprovalService;
 use App\Services\GoodsReceiptService;
 use App\Services\PurchaseOrderService;
 use Illuminate\Support\Facades\Mail;
@@ -47,11 +49,10 @@ function poPayload(array $overrides = []): array
     ], $overrides);
 }
 
+/** Draft lalu diajukan; tanpa aturan approval = disetujui otomatis. */
 function approvedPo(): PurchaseOrder
 {
-    $service = app(PurchaseOrderService::class);
-
-    return $service->approve($service->save(poPayload()));
+    return app(ApprovalService::class)->submit(app(PurchaseOrderService::class)->save(poPayload()));
 }
 
 function poStock(Product $product): float
@@ -59,7 +60,7 @@ function poStock(Product $product): float
     return (float) StockBalance::where('warehouse_id', test()->warehouse->id)->where('product_id', $product->id)->sum('qty_on_hand');
 }
 
-it('creates a draft PO with server-side totals, edits it, then approves and locks it', function () {
+it('creates a draft PO with server-side totals, edits it, then submits (auto-approved without rule) and locks it', function () {
     $this->actingAs(userWithRole('manager-cabang', $this->jkt));
 
     // Total dari browser diabaikan; dihitung ulang: 3 x 125.000 - 5% = 356.250; 7 x 3.333,33 = 23.333,31; PPN 11%.
@@ -76,9 +77,10 @@ it('creates a draft PO with server-side totals, edits it, then approves and lock
     $this->put("/purchase-orders/{$po->id}", poPayload(['tax_enabled' => 0, 'items' => [poPayload()['items'][1]]]))->assertSessionHasNoErrors();
     expect($po->fresh()->total)->toBe('23333.31')->and($po->fresh()->tax)->toBe('0.00');
 
-    $this->post("/purchase-orders/{$po->id}/approve")->assertSessionHasNoErrors();
+    $this->post("/purchase-orders/{$po->id}/submit")->assertSessionHasNoErrors();
     expect($po->fresh()->status)->toBe(PurchaseOrderStatus::Approved)
-        ->and($po->fresh()->approved_by)->toBe(auth()->id());
+        ->and($po->fresh()->approved_at)->not->toBeNull()
+        ->and(Approval::for($po)->sole()->notes)->toContain('otomatis');
 
     $this->put("/purchase-orders/{$po->id}", poPayload())->assertSessionHasErrors('items');
     $this->get("/purchase-orders/{$po->id}/edit")->assertNotFound();
@@ -174,12 +176,11 @@ it('scopes POs to accessible warehouses and enforces permissions', function () {
     $this->post('/purchase-orders', poPayload(['warehouse_id' => $other->id]))->assertSessionHasErrors('warehouse_id');
 
     $this->actingAs(userWithRole('purchasing', $this->jkt));
-    $this->post("/purchase-orders/{$po->id}/approve")->assertForbidden();
-    $this->post('/purchase-orders', poPayload(['action' => 'approve']))->assertForbidden();
     $this->get('/goods-receipts/create?purchase_order='.$po->id)->assertForbidden(); // stok.create
 
     $this->actingAs(userWithRole('sales', $this->jkt));
     $this->get('/purchase-orders')->assertForbidden();
+    $this->post("/purchase-orders/{$foreign->id}/submit")->assertForbidden();
 });
 
 it('renders PO pages and the PDF', function () {

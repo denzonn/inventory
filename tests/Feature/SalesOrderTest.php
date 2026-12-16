@@ -12,6 +12,7 @@ use App\Models\SalesOrder;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
+use App\Services\ApprovalService;
 use App\Services\DeliveryService;
 use App\Services\SalesOrderService;
 use App\Services\StockService;
@@ -59,11 +60,10 @@ function soOnHand(Product $product): string
     return bcadd((string) StockBalance::where('warehouse_id', test()->warehouse->id)->where('product_id', $product->id)->sum('qty_on_hand'), '0', 4);
 }
 
+/** Draft lalu diajukan; tanpa aturan approval = disetujui otomatis (stok direservasi). */
 function approvedSo(array $overrides = []): SalesOrder
 {
-    $service = app(SalesOrderService::class);
-
-    return $service->approve($service->save(soPayload($overrides)));
+    return app(ApprovalService::class)->submit(app(SalesOrderService::class)->save(soPayload($overrides)));
 }
 
 function batchId(string $no): int
@@ -71,7 +71,7 @@ function batchId(string $no): int
     return Batch::where('batch_no', $no)->value('id');
 }
 
-it('saves a draft SO with server-side totals and reserves stock on approve', function () {
+it('saves a draft SO with server-side totals and reserves stock once approved', function () {
     $this->actingAs(userWithRole('manager-cabang', $this->jkt));
 
     $this->post('/sales-orders', soPayload(['total' => 1]))->assertRedirect()->assertSessionHasNoErrors();
@@ -85,7 +85,7 @@ it('saves a draft SO with server-side totals and reserves stock on approve', fun
         ->and($so->total)->toBe('273060.00')
         ->and(soReserved($this->product))->toBe('0.0000');
 
-    $this->post("/sales-orders/{$so->id}/approve")->assertSessionHasNoErrors();
+    $this->post("/sales-orders/{$so->id}/submit")->assertSessionHasNoErrors();
     expect($so->fresh()->status)->toBe(SalesOrderStatus::Approved)
         ->and(soReserved($this->product))->toBe('12.0000')
         ->and(soReserved($this->plain))->toBe('3.0000');
@@ -95,12 +95,12 @@ it('saves a draft SO with server-side totals and reserves stock on approve', fun
     expect(fn () => app(SalesOrderService::class)->save(soPayload(), $so->fresh()))->toThrow(StockException::class);
 });
 
-it('refuses to approve when available stock is insufficient and keeps the draft', function () {
+it('refuses the final approval when available stock is insufficient and keeps the draft', function () {
     $this->actingAs(userWithRole('manager-cabang', $this->jkt));
     approvedSo(); // plain: 3 dari 5 direservasi
 
     $items = [['product_id' => $this->plain->id, 'unit_id' => $this->plain->base_unit_id, 'qty' => 3, 'price' => 10000]];
-    $this->post('/sales-orders', soPayload(['action' => 'approve', 'items' => $items]))->assertSessionHasErrors('items');
+    $this->post('/sales-orders', soPayload(['action' => 'submit', 'items' => $items]))->assertSessionHasErrors('items');
     $draft = SalesOrder::latest('id')->first();
     expect($draft->status)->toBe(SalesOrderStatus::Draft)->and(soReserved($this->plain))->toBe('3.0000');
 });
@@ -117,7 +117,7 @@ it('delivers with FEFO, refuses expired batches and over-delivery, and completes
         ['sales_order_item_id' => $batchItem->id, 'qty' => 8],
     ]])->assertSessionHasNoErrors();
     $delivery = Delivery::first();
-    expect($delivery->number)->toBe('DO/JKT/'.now()->format('Y/m').'/0001')
+    expect($delivery->number)->toBe('SJ/JKT/'.now()->format('Y/m').'/0001')
         ->and($delivery->items->pluck('batch_id')->all())->toBe([batchId('B-OLD')])
         ->and($so->fresh()->status)->toBe(SalesOrderStatus::PartiallyDelivered)
         ->and(soOnHand($this->product))->toBe('17.0000')
@@ -181,12 +181,11 @@ it('scopes SOs to accessible warehouses and enforces permissions', function () {
     $this->post('/sales-orders', soPayload(['warehouse_id' => $other->id]))->assertSessionHasErrors('warehouse_id');
 
     $this->actingAs(userWithRole('sales', $this->jkt));
-    $this->post('/sales-orders', soPayload(['action' => 'approve']))->assertForbidden();
-    $this->post("/sales-orders/{$so->id}/approve")->assertForbidden();
     $this->post("/sales-orders/{$so->id}/deliveries", ['delivered_at' => today()->toDateString(), 'lines' => []])->assertForbidden(); // stok.create
 
     $this->actingAs(userWithRole('purchasing', $this->jkt));
     $this->get('/sales-orders')->assertForbidden();
+    $this->post("/sales-orders/{$so->id}/submit")->assertForbidden();
     $this->get('/deliveries')->assertForbidden();
 });
 

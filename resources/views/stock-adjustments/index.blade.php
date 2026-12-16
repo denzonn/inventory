@@ -4,9 +4,10 @@
 @section('content')
     @php
         $isIn = $direction === \App\Enums\StockDirection::In;
-        $tabs = ['' => ['Semua', 'bg-primary-container text-on-primary-container']] + collect([\App\Enums\DocumentStatus::Draft, \App\Enums\DocumentStatus::Posted, \App\Enums\DocumentStatus::Cancelled])
+        $tabs = ['' => ['Semua', 'bg-primary-container text-on-primary-container']] + collect([\App\Enums\DocumentStatus::Draft, \App\Enums\DocumentStatus::PendingApproval, \App\Enums\DocumentStatus::Posted, \App\Enums\DocumentStatus::Cancelled])
             ->mapWithKeys(fn ($s) => [$s->value => [$s->label(), [
                 'draft' => 'bg-surface-container text-on-surface-variant',
+                'pending_approval' => 'bg-status-pending-bg text-status-pending',
                 'posted' => 'bg-status-approved-bg text-status-approved',
                 'cancelled' => 'bg-surface-container text-on-surface-variant',
             ][$s->value]]])->all();

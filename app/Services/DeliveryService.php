@@ -13,7 +13,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Pengiriman (surat jalan DO/...) dari SO: langsung diposting. Per baris: release() reservasi lalu
+ * Pengiriman (surat jalan SJ/...) dari SO: langsung diposting. Per baris: release() reservasi lalu
  * issue(SalesDelivery, batchId) — tanpa batch = FEFO; batch expired ditolak oleh StockService.
  */
 class DeliveryService
@@ -48,7 +48,7 @@ class DeliveryService
 
             $date = Carbon::parse($data['delivered_at']);
             $delivery = $so->deliveries()->create([
-                'number' => $this->numbers->next('DO', $so->branch->code, $date),
+                'number' => $this->numbers->next('SJ', $so->branch->code, $date),
                 'warehouse_id' => $so->warehouse_id,
                 'delivered_at' => $date,
                 'status' => DocumentStatus::Posted,

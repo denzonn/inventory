@@ -93,6 +93,10 @@
 
     @include('stock-adjustments._banner')
 
+    @if ($doc->exists)
+        @include('approvals._timeline', ['doc' => $doc])
+    @endif
+
     <footer class="sticky bottom-0 z-10 bg-surface rounded border border-outline-variant shadow-subtle px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <div class="flex items-center gap-5">
             <div class="flex flex-col">
