@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Setting;
+
 if (! function_exists('rupiah')) {
     /** Format uang: rupiah(14500) => "Rp 14.500". */
     function rupiah(int|float|string|null $amount, bool $prefix = true): string
@@ -34,5 +36,27 @@ if (! function_exists('initials')) {
     function initials(?string $name): string
     {
         return collect(explode(' ', trim((string) $name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->join('') ?: '?';
+    }
+}
+
+if (! function_exists('setting')) {
+    /** Pengaturan umum (tabel settings, cached), fallback ke App\Models\Setting::defaults(). */
+    function setting(string $key, mixed $default = null): mixed
+    {
+        return Setting::get($key, $default);
+    }
+}
+
+if (! function_exists('rupiah_short')) {
+    /** Uang ringkas untuk kartu dashboard: "Rp 2,45 M", "Rp 48,5 jt", "Rp 950.000". */
+    function rupiah_short(int|float|string|null $amount): string
+    {
+        $amount = (float) $amount;
+
+        return match (true) {
+            abs($amount) >= 1e9 => 'Rp '.number_format($amount / 1e9, 2, ',', '.').' M',
+            abs($amount) >= 1e6 => 'Rp '.number_format($amount / 1e6, 1, ',', '.').' jt',
+            default => rupiah($amount),
+        };
     }
 }

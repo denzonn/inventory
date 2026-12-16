@@ -12,7 +12,7 @@
         $title = $so->exists ? 'Edit '.$so->number : 'Buat Sales Order';
     @endphp
 
-    <form id="order-form" method="POST" action="{{ $so->exists ? route('sales-orders.update', $so) : route('sales-orders.store') }}" data-type="so" data-tax-rate="{{ config('inventory.tax_rate') }}" class="contents">
+    <form id="order-form" method="POST" action="{{ $so->exists ? route('sales-orders.update', $so) : route('sales-orders.store') }}" data-type="so" data-tax-rate="{{ setting('tax_rate') }}" class="contents">
         @csrf
         @if ($so->exists)
             @method('PUT')
@@ -140,7 +140,7 @@
                             <span id="summary-discount" class="font-label text-label-md text-status-approved tabular-nums">Rp 0</span>
                         </div>
                         <div class="flex items-center justify-between gap-2">
-                            <span class="font-body text-body-sm text-on-surface-variant">PPN ({{ config('inventory.tax_rate') }}%)</span>
+                            <span class="font-body text-body-sm text-on-surface-variant">PPN ({{ setting('tax_rate') }}%)</span>
                             <span id="summary-ppn" class="font-label text-label-md text-on-surface tabular-nums">Rp 0</span>
                         </div>
                     </div>

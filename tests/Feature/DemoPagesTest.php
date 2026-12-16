@@ -10,6 +10,7 @@ use App\Models\Supplier;
 use App\Models\Transfer;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\ReportService;
 use Database\Seeders\DatabaseSeeder;
 
 it('renders every master and stock page with the demo data', function (string $email) {
@@ -17,7 +18,7 @@ it('renders every master and stock page with the demo data', function (string $e
     $user = User::firstWhere('email', $email);
     $this->actingAs($user);
 
-    $pages = ['/dashboard' => 'Dashboard'];
+    $pages = ['/dashboard' => 'Mutasi Stok Masuk vs Keluar'];
     if ($user->can('master.view')) {
         $pages += [
             '/branches' => 'Jakarta Pusat',
@@ -68,6 +69,14 @@ it('renders every master and stock page with the demo data', function (string $e
     if ($user->can('pengaturan.view')) {
         $pages['/users'] = 'Pengguna';
         $pages['/users?tab=role'] = 'Master Data';
+        $pages['/audit-logs'] = 'Rekam jejak aktivitas';
+        $pages['/settings'] = 'Metode Pengeluaran Default';
+    }
+    if ($user->can('laporan.view')) {
+        $pages['/reports'] = 'Laporan Favorit';
+        foreach (array_keys(array_filter(ReportService::CATALOG, fn ($r) => ! isset($r['route']))) as $slug) {
+            $pages['/reports/'.$slug] = ReportService::CATALOG[$slug]['title'];
+        }
     }
 
     foreach ($pages as $url => $text) {

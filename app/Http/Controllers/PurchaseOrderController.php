@@ -50,7 +50,7 @@ class PurchaseOrderController extends Controller
             'expected_date' => today()->addDays(7),
             'tax_enabled' => true,
             'supplier_id' => $request->integer('supplier_id') ?: null,
-            'warehouse_id' => $this->contextWarehouseId() ?? $this->formWarehouses()->first()?->id,
+            'warehouse_id' => $this->formWarehouses()->firstWhere('id', $request->integer('warehouse_id'))?->id ?? $this->contextWarehouseId() ?? $this->formWarehouses()->first()?->id,
         ]));
     }
 
@@ -134,6 +134,12 @@ class PurchaseOrderController extends Controller
         $warehouses = $this->formWarehouses($po->warehouse_id);
         $products = $this->productOptions('cost_price');
         $items = $request->old('items') ?? $po->items->map(fn ($i) => $i->only(['product_id', 'unit_id', 'qty', 'price', 'discount_percent']))->all();
+        if (! $po->exists && ! $items && ($product = Product::where('is_active', true)->find($request->integer('product_id')))) {
+            // "Buat PO" dari Dashboard / laporan Stok Minimum: isi baris produk dengan qty kekurangan s/d stok maksimum (atau minimum).
+            $onHand = StockBalance::where('warehouse_id', $po->warehouse_id)->where('product_id', $product->id)->sum('qty_on_hand');
+            $target = max((float) $product->max_stock, (float) $product->min_stock);
+            $items = [['product_id' => $product->id, 'unit_id' => $product->base_unit_id, 'qty' => max(1, $target - (float) $onHand), 'price' => $product->cost_price, 'discount_percent' => 0]];
+        }
 
         // Stok menipis per gudang tujuan: total on hand < stok minimum.
         $low = StockBalance::join('products', 'products.id', '=', 'stock_balances.product_id')

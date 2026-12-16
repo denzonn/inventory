@@ -8,7 +8,7 @@ Semua tabel punya `id`, `created_at`, `updated_at`. Tabel dokumen juga punya `cr
 | branches | code (unik), name, city, phone, address, manager_id (users, nullable), is_active |
 | warehouses | branch_id, code (unik), name, address, manager_id (users, nullable), allow_negative_stock, use_locations, is_active |
 | locations | warehouse_id, code (rak/bin, unik per gudang), name |
-| users | name, email, password, is_active, last_login_at |
+| users | name, email, password, is_active, last_login_at, favorite_reports (json slug laporan favorit; null = default) |
 | branch_user | user_id, branch_id |
 | warehouse_user | user_id, warehouse_id |
 | roles / permissions | dari spatie/laravel-permission |
@@ -59,9 +59,9 @@ Pola sama untuk semua dokumen: header + items.
 | stock_adjustment_items | stock_adjustment_id, product_id, unit_id, conversion, qty (positif, dalam unit_id), unit_cost (masuk), batch_id (keluar: dipilih / null = FEFO; masuk: terisi saat posting), batch_no + expired_at (masuk), location_id |
 | stock_opnames | number (OPN/…), warehouse_id, scope (`App\Enums\OpnameScope`: all/category/location), scope_ids (json), freeze, counter_ids (json user id), status (`App\Enums\OpnameStatus`: draft → in_progress → posted / cancelled), notes, snapshot_at, posted_at, posted_by, created_by, updated_by |
 | stock_opname_items | stock_opname_id, product_id, batch_id, location_id, qty_system (snapshot), unit_cost, qty_counted, qty_diff, counted_by, counted_at, counted_via (web/mobile), notes |
-| document_sequences | prefix, branch_code, year, month, last_number — unik (prefix, branch_code, year, month), reset bulanan |
+| document_sequences | prefix, branch_code, year, month, last_number — unik (prefix, branch_code, year, month). Reset bulanan (default) atau tahunan (`settings.document_reset = yearly`, baris dengan month = 0). Nomor tetap memuat bulan; nomor berikutnya = max(urutan bulan ini, urutan tahunan) + 1 sehingga mengganti mode tidak pernah menghasilkan nomor dobel |
 
-PO & SO: total dihitung ulang di server (bcmath, pembulatan half-up 2 desimal): `subtotal = qty × price − diskon%`, `gross = Σ qty × price`, `discount = Σ diskon`, `tax = (gross − discount) × config('inventory.tax_rate')%` (env `INVENTORY_TAX_RATE`, default 11) bila `tax_enabled`, `total = gross − discount + tax`. Penerimaan PO meng-update `product_supplier.last_price` (harga per satuan dasar) & `last_purchased_at`. Reservasi SO disimpan di `stock_balances.qty_reserved` baris tanpa batch/lokasi (level produk), sebesar sisa qty belum dikirim × konversi.
+PO & SO: total dihitung ulang di server (bcmath, pembulatan half-up 2 desimal): `subtotal = qty × price − diskon%`, `gross = Σ qty × price`, `discount = Σ diskon`, `tax = (gross − discount) × setting('tax_rate')%` (Pengaturan Umum; default `config('inventory.tax_rate')`, env `INVENTORY_TAX_RATE`, 11) bila `tax_enabled`, `total = gross − discount + tax`. Penerimaan PO meng-update `product_supplier.last_price` (harga per satuan dasar) & `last_purchased_at`. Reservasi SO disimpan di `stock_balances.qty_reserved` baris tanpa batch/lokasi (level produk), sebesar sisa qty belum dikirim × konversi.
 
 Stok Masuk & Stok Keluar manual memakai **satu tabel** `stock_adjustments` dengan kolom `direction` (header & alur sama, beda hanya kolom item yang dipakai). Status: `draft → pending_approval → approved → posted` / `cancelled` (posting otomatis saat approval level terakhir).
 
@@ -77,9 +77,9 @@ Satu baris per level per pengajuan dibuat saat submit (level 1 `pending`, sisany
 ## Lain-lain
 | Tabel | Kolom penting |
 |---|---|
-| activity_log | dari spatie/laravel-activitylog |
+| activity_log | dari spatie/laravel-activitylog; `properties.ip` & `properties.device` (web/mobile) diisi otomatis, `event` diisi juga untuk log manual (lihat architecture.md) |
 | notifications | bawaan Laravel (`App\Notifications\ApprovalNotification`, data: event, title, message, url, icon, tone) |
-| settings | key, value (mis. expiry_alert_days) — Fase 6; sementara `config/inventory.php` |
+| settings | key (PK), value — Pengaturan Umum: company_name, company_address, company_npwp, company_logo (path disk public), document_reset (monthly/yearly), issue_method (fefo/fifo), expiry_alert_days, default_allow_negative_stock, tax_rate, notify_approval_email. Tanpa baris = default `App\Models\Setting::defaults()` |
 | personal_access_tokens | bawaan Sanctum (mobile) |
 
 ## Index Penting

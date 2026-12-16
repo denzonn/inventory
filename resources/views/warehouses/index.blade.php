@@ -264,7 +264,7 @@
             </label>
 
             @foreach ([
-                ['allow_negative_stock', 'Izinkan Stok Minus', 'Transaksi keluar tetap bisa diposting walau stok tidak cukup.', $editing?->allow_negative_stock ?? false],
+                ['allow_negative_stock', 'Izinkan Stok Minus', 'Transaksi keluar tetap bisa diposting walau stok tidak cukup.', $editing?->allow_negative_stock ?? (bool) setting('default_allow_negative_stock')],
                 ['use_locations', 'Gunakan Lokasi Rak', 'Stok dicatat per lokasi rak/bin di gudang ini.', $editing?->use_locations ?? false],
                 ['is_active', 'Status Aktif', 'Gudang aktif dapat digunakan untuk transaksi dan stok.', $editing?->is_active ?? true],
             ] as [$field, $label, $hint, $value])

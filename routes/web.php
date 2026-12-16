@@ -2,12 +2,14 @@
 
 use App\Http\Controllers\ApprovalController;
 use App\Http\Controllers\ApprovalRuleController;
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ContextController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeliveryController;
 use App\Http\Controllers\ExpiryController;
 use App\Http\Controllers\GoodsReceiptController;
@@ -17,8 +19,10 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductTransferController;
 use App\Http\Controllers\PurchaseOrderController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SalesOrderController;
+use App\Http\Controllers\SettingController;
 use App\Http\Controllers\StockAdjustmentController;
 use App\Http\Controllers\StockCardController;
 use App\Http\Controllers\StockController;
@@ -42,7 +46,7 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
     Route::redirect('/', '/dashboard');
-    Route::view('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::post('context', ContextController::class)->name('context.update');
 
     // Master data: cabang, gudang, lokasi, kategori, satuan, supplier, customer (permission master.*)
@@ -230,6 +234,21 @@ Route::middleware('auth')->group(function () {
         Route::put('approval-rules/{approvalRule}', [ApprovalRuleController::class, 'update'])->name('approval-rules.update');
         Route::delete('approval-rules/{approvalRule}', [ApprovalRuleController::class, 'destroy'])->name('approval-rules.destroy');
     });
+
+    // Laporan (laporan.*): hub, laporan generik, favorit; export Excel/PDF butuh laporan.export
+    Route::controller(ReportController::class)->prefix('reports')->name('reports.')->group(function () {
+        Route::middleware('can:laporan.view')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('{report}', 'show')->name('show');
+            Route::post('{report}/favorite', 'favorite')->name('favorite');
+        });
+        Route::get('{report}/export/{format}', 'export')->whereIn('format', ['xlsx', 'pdf'])->middleware('can:laporan.export')->name('export');
+    });
+
+    // Audit Log & Pengaturan Umum (pengaturan.*)
+    Route::get('audit-logs', AuditLogController::class)->middleware('can:pengaturan.view')->name('audit-logs.index');
+    Route::get('settings', [SettingController::class, 'index'])->middleware('can:pengaturan.view')->name('settings.index');
+    Route::put('settings', [SettingController::class, 'update'])->middleware('can:pengaturan.update')->name('settings.update');
 
     // Notifikasi (dropdown lonceng header)
     Route::post('notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');

@@ -3,10 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Exports\ViewExport;
-use App\Models\Branch;
+use App\Http\Controllers\Concerns\FiltersLocation;
 use App\Models\Category;
 use App\Models\StockBalance;
-use App\Models\Warehouse;
 use App\Services\BranchContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -15,13 +14,15 @@ use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Monitoring Expired: saldo per batch (+lokasi) yang punya tanggal expired, dikelompokkan
- * expired / <= N hari / N+1–90 hari / aman. N = config('inventory.expiry_alert_days').
+ * expired / <= N hari / N+1–90 hari / aman. N = setting('expiry_alert_days').
  */
 class ExpiryController extends Controller
 {
+    use FiltersLocation;
+
     public function index(Request $request, BranchContext $context)
     {
-        $filters = $this->filters($request, $context);
+        $filters = $this->locationFilters($request, $context);
         $query = $this->query($request, $filters['warehouseIds']);
         $summary = (clone $query)->reorder()->toBase()
             ->select(DB::raw($this->bucketSql().' as bucket, count(*) as total, coalesce(sum(stock_balances.qty_on_hand * products.cost_price), 0) as value'))
@@ -39,7 +40,7 @@ class ExpiryController extends Controller
 
     public function export(Request $request, BranchContext $context)
     {
-        $filters = $this->filters($request, $context);
+        $filters = $this->locationFilters($request, $context);
         $rows = $this->filterRange($this->query($request, $filters['warehouseIds']), $request->range)->get()
             ->load(['product.baseUnit', 'warehouse', 'location', 'batch.supplier']);
 
@@ -48,23 +49,7 @@ class ExpiryController extends Controller
 
     public static function alertDays(): int
     {
-        return max(1, (int) config('inventory.expiry_alert_days', 30));
-    }
-
-    private function filters(Request $request, BranchContext $context): array
-    {
-        $branchId = $request->has('branch_id') ? ($request->integer('branch_id') ?: null) : $context->branchId();
-        $warehouses = Warehouse::accessible()->when($branchId, fn ($q) => $q->where('branch_id', $branchId))->orderBy('name')->get();
-        $warehouseId = $request->has('warehouse_id') ? $request->integer('warehouse_id') : $context->warehouseId();
-        $warehouseId = $warehouses->contains('id', $warehouseId) ? $warehouseId : null;
-
-        return [
-            'branches' => Branch::accessible()->orderBy('name')->get(),
-            'branchId' => $branchId,
-            'warehouses' => $warehouses,
-            'warehouseId' => $warehouseId,
-            'warehouseIds' => $warehouseId ? [$warehouseId] : $warehouses->pluck('id')->all(),
-        ];
+        return max(1, (int) setting('expiry_alert_days'));
     }
 
     private function query(Request $request, array $warehouseIds): Builder

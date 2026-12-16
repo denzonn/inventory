@@ -11,7 +11,8 @@
         <tr>
             <td>
                 <h1>PURCHASE ORDER</h1>
-                <div>{{ config('app.name') }} — Cabang {{ $po->warehouse->branch->name }}</div>
+                <div>{{ setting('company_name') }} — Cabang {{ $po->warehouse->branch->name }}</div>
+                @include('partials.pdf-company')
                 <div class="muted">No. {{ $po->number }} · Tanggal {{ $po->order_date->translatedFormat('d M Y') }}</div>
                 <div class="muted">Status: {{ $po->status->label() }}{{ $po->expected_date ? ' · Diharapkan '.$po->expected_date->translatedFormat('d M Y') : '' }}</div>
             </td>
@@ -56,7 +57,7 @@
             @endforeach
             <tr><td colspan="7" class="right">Subtotal</td><td class="right">{{ rupiah(bcsub($po->gross, $po->discount, 2)) }}</td></tr>
             @if ($po->tax_enabled)
-                <tr><td colspan="7" class="right">PPN {{ config('inventory.tax_rate') }}%</td><td class="right">{{ rupiah($po->tax) }}</td></tr>
+                <tr><td colspan="7" class="right">PPN {{ setting('tax_rate') }}%</td><td class="right">{{ rupiah($po->tax) }}</td></tr>
             @endif
             <tr><td colspan="7" class="right"><strong>Total</strong></td><td class="right"><strong>{{ rupiah($po->total) }}</strong></td></tr>
         </tbody>

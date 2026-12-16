@@ -27,7 +27,7 @@ trait HandlesOrderDocuments
             $discount = bcadd($discount, $lineDiscount, 2);
         }
         $net = bcsub($gross, $discount, 2);
-        $tax = $taxEnabled ? self::money(bcdiv(bcmul($net, config('inventory.tax_rate'), 6), '100', 6)) : '0.00';
+        $tax = $taxEnabled ? self::money(bcdiv(bcmul($net, (string) setting('tax_rate'), 6), '100', 6)) : '0.00';
 
         return ['lines' => $lines, 'gross' => $gross, 'discount' => $discount, 'tax' => $tax, 'total' => bcadd($net, $tax, 2)];
     }

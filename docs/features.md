@@ -82,9 +82,10 @@ Aturan bisnis per fitur. Platform: **W** = web, **M** = mobile.
 - Semua keputusan tercatat (siapa, kapan, catatan).
 
 ## 14. Dashboard (W, M-ringkas)
-- KPI: nilai persediaan, jumlah SKU, stok di bawah minimum, barang hampir/sudah expired, PO & SO outstanding, approval menunggu saya.
-- Grafik: mutasi masuk vs keluar per periode, top produk keluar.
-- Filter cabang/gudang sesuai akses user.
+- KPI: nilai persediaan (qty × harga pokok, % vs akhir bulan lalu), jumlah SKU ber-stok, stok di bawah minimum (per gudang + produk), batch akan expired ≤ N hari (Pengaturan Umum), PO outstanding (disetujui/terkirim/diterima sebagian), SO outstanding (menunggu approval s/d dikirim sebagian), approval menunggu saya (tombol Tinjau → inbox).
+- Grafik: mutasi masuk vs keluar (rentang tanggal, default 30 hari, 10 interval), nilai stok per gudang (donat).
+- Tabel stok menipis (tombol "Buat PO" mengisi PO dengan qty s/d stok maksimum) & segera expired.
+- Filter cabang/gudang sesuai akses user (default konteks header).
 
 ## 15. Laporan (W)
 | Laporan | Isi |
@@ -100,7 +101,11 @@ Aturan bisnis per fitur. Platform: **W** = web, **M** = mobile.
 | Hasil opname | Selisih & nilai selisih per sesi |
 | Stok minimum | Produk yang perlu di-reorder |
 
-Semua laporan bisa difilter (cabang, gudang, periode, kategori) dan di-export Excel/PDF.
+Semua laporan bisa difilter (cabang, gudang, periode, kategori; produk/supplier/customer bila relevan), punya baris total, di-export Excel/PDF (`laporan.export`) dan dicetak. Nilai pembelian/penjualan sebelum PPN; outstanding hanya dokumen yang masih berjalan. Laporan favorit disimpan per user (default: Posisi Stok, Nilai Persediaan, Penjualan).
+
+## 16. Pengaturan Umum & Audit Log (W)
+- Pengaturan Umum (`pengaturan.view` / `pengaturan.update`): perusahaan (nama, alamat, NPWP, logo → kop PDF), penomoran dokumen (format per tipe, reset bulanan/tahunan), persediaan (metode keluar default FEFO/FIFO, hari peringatan expired, default izinkan stok minus untuk gudang baru, tarif PPN), notifikasi (email approval on/off; in-app selalu aktif), perangkat mobile (info, Fase 7).
+- Audit Log (`pengaturan.view`): semua activity log, filter user/modul/aksi/rentang tanggal, detail sebelum → sesudah, IP & perangkat (web/mobile).
 
 ## Role Default
 | Role | Akses |

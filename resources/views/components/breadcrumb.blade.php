@@ -1,7 +1,7 @@
 {{-- items: [label => url|null]; item terakhir = halaman aktif. "Beranda" otomatis di depan. --}}
 @props(['items' => []])
 @php $last = array_key_last($items); @endphp
-<nav aria-label="Breadcrumb">
+<nav {{ $attributes->merge(['aria-label' => 'Breadcrumb']) }}>
     <ol class="flex items-center gap-1.5 text-body-sm">
         <li class="flex items-center gap-1.5">
             <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors duration-state-change">

@@ -1,9 +1,9 @@
 <?php
 
 return [
-    // Batas "hampir expired" (hari) untuk Monitoring Expired & alert. Fase 6 memindahkannya ke tabel settings.
+    // Default batas "hampir expired" (hari); nilai aktif = Pengaturan Umum setting('expiry_alert_days').
     'expiry_alert_days' => (int) env('INVENTORY_EXPIRY_ALERT_DAYS', 30),
 
-    // Tarif PPN (%) untuk PO & SO. Fase 6 memindahkannya ke tabel settings.
+    // Default tarif PPN (%); nilai aktif = Pengaturan Umum setting('tax_rate').
     'tax_rate' => (string) env('INVENTORY_TAX_RATE', '11'),
 ];

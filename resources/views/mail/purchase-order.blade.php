@@ -6,4 +6,4 @@ Mohon barang dikirim ke {{ $po->warehouse->name }} paling lambat {{ $po->expecte
 @endif
 
 Terima kasih,
-{{ config('app.name') }}
+{{ setting('company_name') }}

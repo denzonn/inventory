@@ -16,7 +16,7 @@ class ApprovalNotification extends Notification
 
     public function via(object $notifiable): array
     {
-        return ['database', 'mail'];
+        return setting('notify_approval_email') ? ['database', 'mail'] : ['database'];
     }
 
     public function toArray(object $notifiable): array

@@ -21,7 +21,7 @@
         <tr>
             <td>
                 <h1>SURAT JALAN</h1>
-                <div>{{ config('app.name') }} — Transfer Antar Gudang</div>
+                <div>{{ setting('company_name') }} — Transfer Antar Gudang</div>
                 <div class="muted">No. {{ $transfer->number }} · Tanggal {{ $transfer->date->translatedFormat('d M Y') }}</div>
                 <div class="muted">Status: {{ $transfer->status->label() }}{{ $transfer->sent_at ? ' · Dikirim '.$transfer->sent_at->translatedFormat('d M Y H:i') : '' }}</div>
             </td>

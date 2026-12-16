@@ -11,7 +11,7 @@
         <tr>
             <td>
                 <h1>PICKING LIST</h1>
-                <div>{{ config('app.name') }} — {{ $so->warehouse->name }} ({{ $so->warehouse->branch->name }})</div>
+                <div>{{ setting('company_name') }} — {{ $so->warehouse->name }} ({{ $so->warehouse->branch->name }})</div>
                 <div class="muted">SO {{ $so->number }} · {{ $so->customer->name }} · Dicetak {{ now()->translatedFormat('d M Y H:i') }}</div>
             </td>
             <td class="right" style="width: 90px;"><img src="{{ $qr }}" alt="QR {{ $so->number }}" style="width: 80px; height: 80px;"></td>

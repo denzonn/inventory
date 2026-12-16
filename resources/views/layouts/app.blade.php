@@ -58,7 +58,7 @@
 <body class="bg-background text-on-background font-body antialiased">
 <div id="app-shell" class="min-h-screen flex bg-background text-on-background">
 
-    <aside id="sidebar" class="min-h-screen w-64 shrink-0 bg-surface border-r border-outline-variant flex flex-col transition-all duration-surface-enter ease-surface-enter">
+    <aside id="sidebar" class="print:hidden min-h-screen w-64 shrink-0 bg-surface border-r border-outline-variant flex flex-col transition-all duration-surface-enter ease-surface-enter">
         <div class="h-16 px-4 border-b border-outline-variant flex items-center justify-between gap-2 shrink-0">
             <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 min-w-0">
                 <div class="w-8 h-8 rounded bg-primary text-on-primary flex items-center justify-center shrink-0 shadow-subtle">
@@ -146,7 +146,7 @@
     </aside>
 
     <div class="flex-1 min-w-0 flex flex-col min-h-screen">
-        <header class="sticky top-0 z-20 h-16 bg-surface border-b border-outline-variant px-4 flex items-center justify-between gap-3 shrink-0 min-w-0">
+        <header class="print:hidden sticky top-0 z-20 h-16 bg-surface border-b border-outline-variant px-4 flex items-center justify-between gap-3 shrink-0 min-w-0">
             <div class="flex items-center gap-2 min-w-0">
                 {{-- Branch switcher & warehouse filter: diisi di Fase 1 (partial layouts.partials.context-switcher) --}}
                 @includeIf('layouts.partials.context-switcher')
@@ -156,7 +156,7 @@
                 <form method="GET" action="{{ Route::has('products.index') ? route('products.index') : '#' }}" class="relative flex items-center w-64">
                     <label for="global-search" class="font-label text-label-md sr-only">Pencarian global atau scan barcode</label>
                     <span aria-hidden="true" class="material-symbols-outlined ms-18 text-muted absolute left-3 pointer-events-none">search</span>
-                    <input id="global-search" name="search" type="search" placeholder="Cari SKU, produk, atau barcode..." class="w-full pl-9 pr-9 py-1.5 rounded border border-outline bg-surface-container-low text-body-sm text-on-surface placeholder:text-muted focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                    <input id="global-search" name="search" type="search" value="{{ request()->routeIs('products.index') ? request('search') : '' }}" placeholder="Cari SKU, produk, atau barcode..." class="w-full pl-9 pr-9 py-1.5 rounded border border-outline bg-surface-container-low text-body-sm text-on-surface placeholder:text-muted focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
                     <span aria-hidden="true" class="material-symbols-outlined ms-18 text-on-surface-variant absolute right-3 pointer-events-none">barcode_scanner</span>
                 </form>
 

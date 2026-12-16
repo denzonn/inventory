@@ -117,7 +117,7 @@ class StockService
     }
 
     /**
-     * Stok keluar (qty positif). Tanpa batchId: alokasi FEFO otomatis (expired terdekat dulu, fallback FIFO).
+     * Stok keluar (qty positif). Tanpa batchId: alokasi otomatis FEFO/FIFO sesuai setting('issue_method') (lihat fefoSort).
      * Dengan batchId/locationId: hanya dari batch/lokasi itu. Satu movement per baris saldo yang terpakai.
      * Batch expired ditolak kecuali MovementType::allowsExpiredOut(). Qty yang direservasi tidak boleh dipakai;
      * pengiriman SO (Fase 4) memanggil release() lalu issue() dalam satu transaksi.
@@ -306,11 +306,16 @@ class StockService
         return $row;
     }
 
-    /** FEFO: expired terdekat dulu (tanpa expired paling akhir), lalu FIFO (batch/baris saldo tertua). */
+    /**
+     * Urutan alokasi keluar sesuai Pengaturan Umum issue_method:
+     * fefo (default) = expired terdekat dulu (tanpa expired paling akhir), lalu FIFO; fifo = batch/baris saldo tertua dulu.
+     */
     private function fefoSort(Collection $rows): Collection
     {
+        $fefo = setting('issue_method') !== 'fifo';
+
         return $rows->sortBy([
-            fn ($a, $b) => ($a->batch?->expired_at?->timestamp ?? PHP_INT_MAX) <=> ($b->batch?->expired_at?->timestamp ?? PHP_INT_MAX),
+            fn ($a, $b) => $fefo ? ($a->batch?->expired_at?->timestamp ?? PHP_INT_MAX) <=> ($b->batch?->expired_at?->timestamp ?? PHP_INT_MAX) : 0,
             fn ($a, $b) => ($a->batch_id ?? 0) <=> ($b->batch_id ?? 0),
             fn ($a, $b) => $a->id <=> $b->id,
         ])->values();

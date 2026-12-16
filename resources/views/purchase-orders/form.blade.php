@@ -13,7 +13,7 @@
         $title = $po->exists ? 'Edit '.$po->number : 'Buat Purchase Order';
     @endphp
 
-    <form id="order-form" method="POST" action="{{ $po->exists ? route('purchase-orders.update', $po) : route('purchase-orders.store') }}" data-type="po" data-tax-rate="{{ config('inventory.tax_rate') }}" class="contents">
+    <form id="order-form" method="POST" action="{{ $po->exists ? route('purchase-orders.update', $po) : route('purchase-orders.store') }}" data-type="po" data-tax-rate="{{ setting('tax_rate') }}" class="contents">
         @csrf
         @if ($po->exists)
             @method('PUT')
@@ -152,7 +152,7 @@
                             <label for="ppn-toggle" class="flex items-center gap-2 cursor-pointer">
                                 <input type="hidden" name="tax_enabled" value="0">
                                 <input id="ppn-toggle" name="tax_enabled" value="1" type="checkbox" @checked(old('tax_enabled', $po->tax_enabled)) class="w-4 h-4 rounded-sm border-outline text-primary focus:ring-primary">
-                                <span class="font-body text-body-sm text-on-surface">PPN {{ config('inventory.tax_rate') }}%</span>
+                                <span class="font-body text-body-sm text-on-surface">PPN {{ setting('tax_rate') }}%</span>
                             </label>
                             <span id="summary-ppn" class="font-label text-label-md text-on-surface tabular-nums">Rp 0</span>
                         </div>

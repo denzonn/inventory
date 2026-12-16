@@ -35,7 +35,7 @@ Urutan disusun berdasarkan dependensi: fondasi data & ledger stok dulu, dokumen 
 - [x] **Stock opname**: buat sesi, freeze/snapshot, input hitung, selisih, posting adjustment
 - [x] Generate & cetak label **barcode** produk
 - [x] Generate & cetak label **QR code** (batch, lokasi rak, dokumen)
-- [x] **Monitoring Expired** (bucket expired / ≤ N hari / pantau / aman, filter, export, aksi Transfer / Buat Pemusnahan); N dari `config/inventory.php` `expiry_alert_days` (env `INVENTORY_EXPIRY_ALERT_DAYS`, default 30) — pindah ke tabel `settings` di Fase 6
+- [x] **Monitoring Expired** (bucket expired / ≤ N hari / pantau / aman, filter, export, aksi Transfer / Buat Pemusnahan); N dari Pengaturan Umum `expiry_alert_days` (Fase 6; default `config/inventory.php`, env `INVENTORY_EXPIRY_ALERT_DAYS`, 30)
 
 ## Fase 4 — Pembelian & Penjualan
 - [x] **Purchase Order**: draft → approval → dikirim ke supplier → diterima sebagian/penuh → selesai (approval bertingkat via Fase 5)
@@ -52,10 +52,12 @@ Urutan disusun berdasarkan dependensi: fondasi data & ledger stok dulu, dokumen 
 - [x] Riwayat approval di setiap dokumen
 
 ## Fase 6 — Dashboard & Laporan
-- [ ] **Dashboard**: total nilai stok, stok di bawah minimum, barang hampir expired, PO/SO pending, approval menunggu
-- [ ] **Laporan**: posisi stok, kartu stok, mutasi stok, stok per batch/expired, nilai persediaan, pembelian, penjualan, hasil opname, transfer
-- [ ] Filter per cabang/gudang/periode
-- [ ] Export Excel & PDF
+- [x] **Dashboard**: nilai persediaan (+% vs bulan lalu), total SKU, stok di bawah minimum, akan expired ≤ N hari, grafik masuk vs keluar, nilai per gudang, approval menunggu saya, PO/SO outstanding, stok menipis ("Buat PO" prefill), segera expired
+- [x] **Laporan**: hub + favorit per user; posisi stok & kartu stok (halaman Fase 2), mutasi stok, stok per batch/expired, nilai persediaan, stok minimum, pembelian, penjualan, transfer, hasil opname
+- [x] Filter per cabang/gudang/periode/kategori/produk/supplier/customer, baris total
+- [x] Export Excel & PDF + tampilan cetak
+- [x] **Audit Log** (filter user/modul/aksi/tanggal, diff sebelum → sesudah, IP & perangkat)
+- [x] **Pengaturan Umum** (tabel `settings`): perusahaan (kop PDF), penomoran (reset bulanan/tahunan), persediaan (FEFO/FIFO, hari peringatan expired, default stok minus gudang baru, PPN), notifikasi email approval, info perangkat mobile
 
 ## Fase 7 — API & Aplikasi Mobile
 - [ ] API `/api/v1` (Sanctum token): auth, master lookup, stok, dokumen

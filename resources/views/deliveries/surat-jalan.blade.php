@@ -12,7 +12,7 @@
         <tr>
             <td>
                 <h1>SURAT JALAN</h1>
-                <div>{{ config('app.name') }} — Pengiriman Penjualan</div>
+                <div>{{ setting('company_name') }} — Pengiriman Penjualan</div>
                 <div class="muted">No. {{ $delivery->number }} · Tanggal {{ $delivery->delivered_at->translatedFormat('d M Y') }}</div>
                 <div class="muted">Referensi SO: {{ $so->number }}</div>
             </td>

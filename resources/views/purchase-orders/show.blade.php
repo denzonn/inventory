@@ -160,7 +160,7 @@
                     </div>
                     @if ($po->tax_enabled)
                         <div class="flex items-center gap-2">
-                            <span class="font-body text-body-sm text-muted">PPN {{ config('inventory.tax_rate') }}%:</span>
+                            <span class="font-body text-body-sm text-muted">PPN {{ setting('tax_rate') }}%:</span>
                             <span class="font-label text-label-md text-on-surface tabular-nums">{{ rupiah($po->tax) }}</span>
                         </div>
                     @endif
