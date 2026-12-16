@@ -5,7 +5,9 @@ use App\Models\Product;
 use App\Models\StockAdjustment;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
+use App\Models\StockOpname;
 use App\Models\Supplier;
+use App\Models\Transfer;
 use App\Models\User;
 use App\Models\Warehouse;
 use Database\Seeders\DatabaseSeeder;
@@ -44,6 +46,24 @@ it('renders every master and stock page with the demo data', function (string $e
             '/stock-outs' => 'Stok Keluar',
             '/stock-outs/'.StockAdjustment::accessible($user)->where('direction', 'out')->value('id') => 'Stok Keluar',
         ];
+    }
+    if ($user->can('stok.view')) {
+        $pages['/expiry'] = 'Sudah Expired';
+    }
+    if ($user->can('produk.view')) {
+        $pages['/labels?products[]='.Product::value('id')] = 'Pratinjau Lembar Cetak';
+        $pages['/labels?type=qr-batch&batches[]='.Batch::value('id')] = 'QR Batch';
+    }
+    if ($user->can('transfer.view')) {
+        $transfer = Transfer::accessible($user)->latest('id')->first();
+        $pages['/transfers'] = 'Transfer Gudang';
+        $pages['/transfers/'.$transfer->id] = $transfer->number;
+    }
+    if ($user->can('opname.view')) {
+        $pages['/stock-opnames'] = 'Stock Opname';
+        if ($opname = StockOpname::accessible($user)->first()) {
+            $pages['/stock-opnames/'.$opname->id] = $opname->number;
+        }
     }
     if ($user->can('pengaturan.view')) {
         $pages['/users'] = 'Pengguna';

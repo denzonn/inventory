@@ -53,12 +53,12 @@ Pola sama untuk semua dokumen: header + items.
 | sales_order_items | sales_order_id, product_id, unit_id, qty, qty_delivered, price, subtotal |
 | deliveries | number, sales_order_id, warehouse_id, delivered_at, status |
 | delivery_items | delivery_id, so_item_id, product_id, batch_id, qty |
-| transfers | number, from_warehouse_id, to_warehouse_id, status, sent_at, received_at |
-| transfer_items | transfer_id, product_id, batch_id, qty_sent, qty_received, notes |
+| transfers | number (TRF/…), from_warehouse_id, to_warehouse_id, date, status (`App\Enums\TransferStatus`: draft → in_transit → received / cancelled), notes, sent_at, sent_by, received_at, received_by, created_by, updated_by |
+| transfer_items | transfer_id, product_id, unit_id, conversion, batch_id (draft: pilihan / null = FEFO; setelah kirim: batch aktual, baris dipecah per batch), qty_sent, qty_received (null sampai diterima), notes (wajib bila ada selisih) |
 | stock_adjustments | number (SM/… atau SK/…), direction (`in` = Stok Masuk, `out` = Stok Keluar), warehouse_id, date, reason (`App\Enums\StockReason`), status (`App\Enums\DocumentStatus`), notes, photo_path (bukti stok keluar), posted_at, posted_by |
 | stock_adjustment_items | stock_adjustment_id, product_id, unit_id, conversion, qty (positif, dalam unit_id), unit_cost (masuk), batch_id (keluar: dipilih / null = FEFO; masuk: terisi saat posting), batch_no + expired_at (masuk), location_id |
-| stock_opnames | number, warehouse_id, status, snapshot_at, freeze, posted_at |
-| stock_opname_items | stock_opname_id, product_id, batch_id, location_id, qty_system, qty_counted, qty_diff, counted_by |
+| stock_opnames | number (OPN/…), warehouse_id, scope (`App\Enums\OpnameScope`: all/category/location), scope_ids (json), freeze, counter_ids (json user id), status (`App\Enums\OpnameStatus`: draft → in_progress → posted / cancelled), notes, snapshot_at, posted_at, posted_by, created_by, updated_by |
+| stock_opname_items | stock_opname_id, product_id, batch_id, location_id, qty_system (snapshot), unit_cost, qty_counted, qty_diff, counted_by, counted_at, counted_via (web/mobile), notes |
 | document_sequences | prefix, branch_code, year, month, last_number — unik (prefix, branch_code, year, month), reset bulanan |
 
 Stok Masuk & Stok Keluar manual memakai **satu tabel** `stock_adjustments` dengan kolom `direction` (header & alur sama, beda hanya kolom item yang dipakai). Status: `draft → posted` / `cancelled`; Fase 5 menyisipkan `pending_approval → approved` sebelum `posted`.
@@ -75,7 +75,7 @@ Stok Masuk & Stok Keluar manual memakai **satu tabel** `stock_adjustments` denga
 |---|---|
 | activity_log | dari spatie/laravel-activitylog |
 | notifications | bawaan Laravel |
-| settings | key, value (mis. expiry_alert_days) |
+| settings | key, value (mis. expiry_alert_days) — Fase 6; sementara `config/inventory.php` |
 | personal_access_tokens | bawaan Sanctum (mobile) |
 
 ## Index Penting

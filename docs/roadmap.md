@@ -30,11 +30,12 @@ Urutan disusun berdasarkan dependensi: fondasi data & ledger stok dulu, dokumen 
 - [x] Feature test: concurrency, stok minus, batch
 
 ## Fase 3 — Pergerakan Antar Gudang & Opname
-- [ ] **Transfer antar gudang** (termasuk antar cabang): draft → kirim (in-transit) → terima
-- [ ] Selisih terima transfer
-- [ ] **Stock opname**: buat sesi, freeze/snapshot, input hitung, selisih, posting adjustment
-- [ ] Generate & cetak label **barcode** produk
-- [ ] Generate & cetak label **QR code** (batch, lokasi rak, dokumen)
+- [x] **Transfer antar gudang** (termasuk antar cabang): draft → kirim (in-transit) → terima
+- [x] Selisih terima transfer
+- [x] **Stock opname**: buat sesi, freeze/snapshot, input hitung, selisih, posting adjustment
+- [x] Generate & cetak label **barcode** produk
+- [x] Generate & cetak label **QR code** (batch, lokasi rak, dokumen)
+- [x] **Monitoring Expired** (bucket expired / ≤ N hari / pantau / aman, filter, export, aksi Transfer / Buat Pemusnahan); N dari `config/inventory.php` `expiry_alert_days` (env `INVENTORY_EXPIRY_ALERT_DAYS`, default 30) — pindah ke tabel `settings` di Fase 6
 
 ## Fase 4 — Pembelian & Penjualan
 - [ ] **Purchase Order**: draft → approval → dikirim ke supplier → diterima sebagian/penuh → selesai

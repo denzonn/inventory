@@ -8,6 +8,7 @@ use App\Models\Batch;
 use App\Models\Product;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
+use App\Models\StockOpname;
 use App\Models\Warehouse;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
@@ -45,6 +46,7 @@ class StockService
         if (bccomp($qty, '0', 4) === 0) {
             throw new StockException('Qty pergerakan stok tidak boleh 0.');
         }
+        $this->assertNotFrozen($warehouseId, $type);
         if ($product->tracksBatch() && ! $batchId) {
             throw new StockException("Produk {$product->name} wajib memakai batch.");
         }
@@ -137,6 +139,7 @@ class StockService
         if (bccomp($qty, '0', 4) <= 0) {
             throw new StockException('Qty stok keluar harus lebih dari 0.');
         }
+        $this->assertNotFrozen($warehouseId, $type);
         if ($batchId) {
             $batch = Batch::findOrFail($batchId);
             if ($batch->product_id !== $product->id) {
@@ -263,6 +266,14 @@ class StockService
         }
 
         return $batch;
+    }
+
+    /** Opname dengan freeze yang masih berjalan menolak semua movement gudang itu, kecuali posting opname sendiri. */
+    private function assertNotFrozen(int $warehouseId, MovementType $type): void
+    {
+        if ($type !== MovementType::Opname && ($opname = StockOpname::freezing($warehouseId)->first())) {
+            throw new StockException("Transaksi gudang dibekukan selama stock opname {$opname->number} berlangsung.");
+        }
     }
 
     private function assertNotExpired(Batch $batch, MovementType $type): void

@@ -16,6 +16,8 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\ProductService;
 use App\Services\StockAdjustmentService;
+use App\Services\StockOpnameService;
+use App\Services\TransferService;
 use Illuminate\Database\Seeder;
 
 /** Data demo: cabang, gudang + rak, kategori, satuan, ~30 produk, supplier, customer, akses user demo, stok awal & mutasi. */
@@ -238,6 +240,60 @@ class DemoSeeder extends Seeder
         // Asal supplier batch (Fase 4 mengisinya otomatis dari Penerimaan PO).
         Batch::with('product.suppliers')->whereNull('supplier_id')->get()
             ->each(fn (Batch $b) => $b->update(['supplier_id' => $b->product->suppliers->first()?->id]));
+
+        $this->seedTransfersAndOpnames(app(TransferService::class), app(StockOpnameService::class));
         auth()->forgetUser();
+    }
+
+    /** Transfer di berbagai status (termasuk selisih terima) + opname diposting & opname berjalan (freeze), semua lewat service. */
+    private function seedTransfersAndOpnames(TransferService $transfers, StockOpnameService $opnames): void
+    {
+        $wh = Warehouse::pluck('id', 'code');
+        $admin = User::firstWhere('email', 'admin-gudang@inventra.test');
+        $super = User::firstWhere('email', 'super-admin@inventra.test');
+        $item = function (string $name, int $qty) {
+            $product = Product::firstWhere('name', $name);
+
+            return ['product_id' => $product->id, 'unit_id' => $product->base_unit_id, 'qty' => $qty];
+        };
+        $make = fn (string $from, string $to, int $daysAgo, string $notes, array $items) => $transfers->save([
+            'from_warehouse_id' => $wh[$from], 'to_warehouse_id' => $wh[$to], 'date' => today()->subDays($daysAgo)->toDateString(), 'notes' => $notes, 'items' => $items,
+        ]);
+
+        auth()->setUser($admin);
+        $t = $make('GDG-JKT-01', 'GDG-JKT-02', 5, 'Pengisian stok gudang transit Kemayoran.', [$item('Air Mineral 600ml', 48), $item('Kertas HVS A4 70gsm', 10)]);
+        $transfers->receive($transfers->send($t));
+
+        $t = $transfers->send($make('GDG-JKT-01', 'GDG-SBY-01', 3, 'Kirim via ekspedisi darat, estimasi 2 hari.', [
+            $item('Masker Medis 3-Ply', 20), $item('Sarung Tangan Nitril M', 10), $item('Lakban Bening 48mm', 24),
+        ]));
+        auth()->setUser($super);
+        $masker = $t->items()->whereHas('product', fn ($q) => $q->where('name', 'Masker Medis 3-Ply'))->first();
+        $transfers->receive($t, [$masker->id => ['qty_received' => $masker->qty_sent - 2, 'notes' => '2 box penyok basah saat bongkar']]);
+
+        auth()->setUser($admin);
+        $transfers->send($make('GDG-JKT-01', 'GDG-BDG-01', 1, 'Stok pengaman minggu ke-3 Desember via armada internal (B 9284 KXT).', [
+            $item('Keripik Singkong Balado 200g', 12), $item('Teh Celup Melati isi 25', 20),
+        ]));
+        $make('GDG-JKT-01', 'GDG-JKT-03', 0, 'Pindahkan stok kemasan rusak ke gudang karantina.', [$item('Wafer Stik Coklat 300g', 6)]);
+        $transfers->cancel($make('GDG-JKT-02', 'GDG-JKT-01', 2, 'Salah input gudang tujuan.', [$item('Pulpen Gel Hitam 0.5mm', 12)]));
+
+        // Opname diposting: kategori Farmasi di Gudang Transit, dua selisih.
+        $counters = [$admin->id, User::firstWhere('email', 'staff-gudang@inventra.test')?->id];
+        $farmasi = Category::firstWhere('name', 'Farmasi & Medis')->id;
+        $opname = $opnames->start($opnames->create(['warehouse_id' => $wh['GDG-JKT-02'], 'scope' => 'category', 'scope_ids' => [$farmasi], 'freeze' => true, 'counter_ids' => $counters, 'notes' => 'Audit berkala kategori Farmasi & Medis.']));
+        $counts = $opname->items->mapWithKeys(fn ($i, $n) => [$i->id => ['qty' => $i->qty_system + match ($n) {
+            0 => -3, 2 => 2, default => 0
+        }, 'notes' => match ($n) {
+            0 => '3 box rusak segel', 2 => 'Ditemukan di rak sebelah', default => null
+        }]]);
+        $opnames->count($opname, $counts->all(), $admin);
+        $opnames->post($opname);
+
+        // Opname berjalan (freeze) di Gudang Rungkut: ~70% sudah dihitung, sebagian via mobile.
+        $opname = $opnames->start($opnames->create(['warehouse_id' => $wh['GDG-SBY-01'], 'scope' => 'all', 'freeze' => true, 'counter_ids' => $counters, 'notes' => 'Audit akhir tahun seluruh produk.']));
+        $items = $opname->items()->get();
+        $counted = $items->take((int) ceil($items->count() * 0.7));
+        $opnames->count($opname, $counted->mapWithKeys(fn ($i, $n) => [$i->id => ['qty' => $i->qty_system - ($n % 9 === 4 ? 1 : 0), 'notes' => $n % 9 === 4 ? 'Kemasan hilang' : null]])->all(), $admin, 'mobile');
     }
 }

@@ -134,11 +134,10 @@
                         Menampilkan {{ $selected->locations->count() }} dari {{ $selected->locations->count() }} lokasi rak terdaftar
                     </span>
                     <div class="flex flex-wrap items-center gap-2">
-                        {{-- Fase 3: cetak QR lokasi (INV:LOC:{id}) --}}
-                        <button type="button" disabled title="Segera hadir (Fase 3)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface text-on-surface border border-outline opacity-60 cursor-not-allowed">
+                        <a href="{{ route('labels.index', ['type' => 'qr-rack', 'locations' => $selected->locations->pluck('id')->all()]) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-surface text-on-surface border border-outline hover:bg-surface-container-low">
                             <span class="material-symbols-outlined ms-16 text-on-surface-variant" aria-hidden="true">qr_code_2</span>
                             <span class="font-label text-label-md">Cetak Semua QR Lokasi</span>
-                        </button>
+                        </a>
                         @can('master.create')
                             <a href="{{ $query(['warehouse' => $selected->id, 'location' => 'new']) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary text-on-primary shadow-subtle hover:opacity-95 transition-colors duration-state-change">
                                 <span class="material-symbols-outlined ms-16" aria-hidden="true">add</span>
@@ -166,9 +165,9 @@
                                     <td class="px-5 py-2.5 font-body text-body-sm text-on-surface">{{ $loc->name }}</td>
                                     <td class="px-5 py-2.5 font-label text-label-md text-on-surface text-right tabular-nums">{{ $loc->items_count }}</td>
                                     <td class="px-5 py-2.5 text-center">
-                                        <button type="button" disabled title="Segera hadir (Fase 3)" aria-label="Cetak QR lokasi {{ $loc->code }}" class="inline-flex items-center justify-center p-1.5 rounded bg-surface-container-low border border-outline-variant text-on-surface opacity-60 cursor-not-allowed">
+                                        <a href="{{ route('labels.index', ['type' => 'qr-rack', 'locations' => [$loc->id]]) }}" aria-label="Cetak QR lokasi {{ $loc->code }}" class="inline-flex items-center justify-center p-1.5 rounded bg-surface-container-low border border-outline-variant text-on-surface hover:bg-surface-container">
                                             <span class="material-symbols-outlined ms-16" aria-hidden="true">qr_code_2</span>
-                                        </button>
+                                        </a>
                                     </td>
                                     <td class="px-5 py-2.5 text-right">
                                         <div class="inline-flex items-center gap-1">

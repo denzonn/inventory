@@ -6,6 +6,8 @@ use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ContextController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\ExpiryController;
+use App\Http\Controllers\LabelController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductTransferController;
@@ -13,7 +15,9 @@ use App\Http\Controllers\RoleController;
 use App\Http\Controllers\StockAdjustmentController;
 use App\Http\Controllers\StockCardController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\StockOpnameController;
 use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\TransferController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WarehouseController;
@@ -107,6 +111,49 @@ Route::middleware('auth')->group(function () {
             });
         });
     }
+
+    // Monitoring Expired (stok.*) & Cetak Label (produk.view)
+    Route::get('expiry', [ExpiryController::class, 'index'])->middleware('can:stok.view')->name('expiry.index');
+    Route::get('expiry/export', [ExpiryController::class, 'export'])->middleware('can:stok.export')->name('expiry.export');
+    Route::controller(LabelController::class)->prefix('labels')->name('labels.')->middleware('can:produk.view')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('preview', 'preview')->name('preview');
+        Route::get('print', 'print')->name('print');
+        Route::get('pdf', 'pdf')->name('pdf');
+        Route::get('search', 'search')->name('search');
+    });
+
+    // Transfer Gudang (transfer.*): create = draft, update = kirim/terima/batal
+    Route::controller(TransferController::class)->prefix('transfers')->name('transfers.')->group(function () {
+        Route::get('/', 'index')->middleware('can:transfer.view')->name('index');
+        Route::middleware('can:transfer.create')->group(function () {
+            Route::get('create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::put('{transfer}', 'update')->name('update');
+        });
+        Route::get('{transfer}', 'show')->middleware('can:transfer.view')->name('show');
+        Route::get('{transfer}/print', 'print')->middleware('can:transfer.view')->name('print');
+        Route::middleware('can:transfer.update')->group(function () {
+            Route::post('{transfer}/send', 'send')->name('send');
+            Route::post('{transfer}/receive', 'receive')->name('receive');
+            Route::post('{transfer}/cancel', 'cancel')->name('cancel');
+        });
+    });
+    // Baris item transfer = baris Stok Keluar (batch FEFO dari gudang asal).
+    Route::get('transfer-row', [StockAdjustmentController::class, 'row'])->middleware('can:transfer.create')->name('transfers.row');
+
+    // Stock Opname (opname.*): create = buat sesi & input hitung, update = mulai/posting/batal
+    Route::controller(StockOpnameController::class)->prefix('stock-opnames')->name('stock-opnames.')->group(function () {
+        Route::get('/', 'index')->middleware('can:opname.view')->name('index');
+        Route::post('/', 'store')->middleware('can:opname.create')->name('store');
+        Route::get('{stockOpname}', 'show')->middleware('can:opname.view')->name('show');
+        Route::post('{stockOpname}/counts', 'count')->middleware('can:opname.create')->name('count');
+        Route::middleware('can:opname.update')->group(function () {
+            Route::post('{stockOpname}/start', 'start')->name('start');
+            Route::post('{stockOpname}/post', 'post')->name('post');
+            Route::post('{stockOpname}/cancel', 'cancel')->name('cancel');
+        });
+    });
 
     // Pengguna & role (permission pengaturan.*)
     Route::get('users', [UserController::class, 'index'])->middleware('can:pengaturan.view')->name('users.index');

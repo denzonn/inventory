@@ -28,7 +28,7 @@ Web dan API **memanggil Service yang sama**. Controller hanya validasi input, ot
 | Role/permission | spatie/laravel-permission | Standar |
 | Audit | spatie/laravel-activitylog | Standar |
 | Export | maatwebsite/excel, barryvdh/laravel-dompdf | Standar |
-| Barcode/QR | picqer/php-barcode-generator, simplesoftwareio/simple-qrcode | Generate label di server |
+| Barcode/QR | picqer/php-barcode-generator, chillerlan/php-qrcode (SVG) | Generate label di server |
 
 ## Struktur Folder
 
@@ -86,6 +86,14 @@ Stok minus ditolak kecuali `warehouses.allow_negative_stock`. Pemakaian di fase 
 - **Penerimaan PO (Fase 4)**: `receive(…, PurchaseReceipt, $gr, batchNo:, expiredAt:, unitCost: harga PO / konversi, supplierId:)`.
 - **SO (Fase 4)**: approved → `reserve()`; batal → `release()`; pengiriman → `release()` lalu `issue(…, SalesDelivery, $delivery, batchId:)`.
 - Dokumen manual Stok Masuk/Keluar: `App\Services\StockAdjustmentService` (`save` draft, `post`, `cancel`); Fase 5 menambah langkah approval sebelum `post`.
+
+### Transfer, Opname, Label (Fase 3)
+- `TransferService`: `save(data, ?transfer)` (draft), `send(transfer)` → `issue(from, …, TransferOut)` per item; FEFO multi-batch memecah item per batch; status in_transit. `receive(transfer, [item_id => [qty_received, notes]])` → `receive(to, …, TransferIn, batchNo/expiredAt sama)`; qty_received ≤ qty_sent, selisih wajib catatan, kekurangan **tidak** dikembalikan ke gudang asal. `cancel(transfer)` hanya draft. Akses: buat/kirim butuh gudang asal, terima butuh gudang tujuan (`canAccessWarehouse`).
+- `StockOpnameService`: `create(data)` (draft / langsung mulai), `start(opname)` → snapshot `stock_balances` sesuai scope ke items + `snapshot_at`, `count(opname, counts, ?User, via)` (dipakai juga API mobile Fase 7), `post(opname)` → `move(…, qty_diff, Opname, $opname, batchId, locationId)`, `cancel(opname)`. Satu opname aktif per gudang.
+  - Selisih: `qty_diff = counted − (qty_system + Σ movement baris itu setelah snapshot_at)` dihitung saat input hitung.
+  - Freeze: bila `freeze` dan status in_progress, `StockService::move/issue` menolak semua movement di gudang itu kecuali `MovementType::Opname`.
+- Fase 5 menyisipkan approval: `TransferService::send` (cek status Draft → Approved), `TransferService::cancel` (izinkan pending/approved), `StockOpnameService::post` (cek InProgress → Approved), tombol "Selesai & Ajukan Approval" di `stock-opnames/show`.
+- `LabelService`: payload QR `INV:{TYPE}:{id}` — `INV:BATCH:{batch_id}`, `INV:LOC:{location_id}`, `INV:DOC:{nomor dokumen}`; `payload()`/`parse()` dipakai endpoint scan Fase 7. Barcode produk = EAN-13/Code128 dari `ProductService`. Ukuran label 33×15, 50×25, 100×50 mm, A4 (70×29,7).
 
 ## Konvensi API (`/api/v1`)
 

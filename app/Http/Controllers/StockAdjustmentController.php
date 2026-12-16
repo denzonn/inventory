@@ -6,22 +6,21 @@ use App\Enums\DocumentStatus;
 use App\Enums\StockDirection;
 use App\Enums\StockReason;
 use App\Exceptions\StockException;
+use App\Http\Controllers\Concerns\BuildsItemRows;
 use App\Http\Requests\StockAdjustmentRequest;
-use App\Models\Location;
-use App\Models\Product;
-use App\Models\ProductBarcode;
 use App\Models\StockAdjustment;
 use App\Models\Warehouse;
 use App\Services\BranchContext;
 use App\Services\StockAdjustmentService;
 use App\Services\StockService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /** Stok Masuk (stock-ins.*) & Stok Keluar (stock-outs.*) manual — satu controller, arah dari nama route. */
 class StockAdjustmentController extends Controller
 {
+    use BuildsItemRows;
+
     public function __construct(private StockAdjustmentService $documents, private StockService $stock) {}
 
     public function index(Request $request)
@@ -54,15 +53,19 @@ class StockAdjustmentController extends Controller
     public function create(Request $request, BranchContext $context)
     {
         $direction = $this->direction($request);
+        // Monitoring Expired -> "Buat Pemusnahan": ?balances[]=id&reason=expired
+        [$warehouseId, $items] = $direction === StockDirection::Out ? $this->itemsFromBalances($request) : [null, []];
         $doc = new StockAdjustment([
             'direction' => $direction,
             'status' => DocumentStatus::Draft,
             'date' => today(),
-            'warehouse_id' => $context->warehouseId() ?? $this->warehouses()->first()?->id,
-            'reason' => $direction === StockDirection::In ? StockReason::CustomerReturn : StockReason::Damaged,
+            'warehouse_id' => $warehouseId ?? $context->warehouseId() ?? $this->warehouses()->first()?->id,
+            'reason' => StockReason::tryFrom((string) $request->reason)?->direction() === $direction
+                ? StockReason::from($request->reason)
+                : ($direction === StockDirection::In ? StockReason::CustomerReturn : StockReason::Damaged),
         ]);
 
-        return $this->form($request, $doc);
+        return $this->form($request, $doc, $items);
     }
 
     public function store(StockAdjustmentRequest $request)
@@ -136,10 +139,10 @@ class StockAdjustmentController extends Controller
         return view('stock-adjustments._row-'.$direction->value, ['i' => $data['i'], 'editable' => true] + $row);
     }
 
-    private function form(Request $request, StockAdjustment $doc)
+    private function form(Request $request, StockAdjustment $doc, array $prefill = [])
     {
         $direction = $doc->direction;
-        $items = $request->old('items') ?? $doc->items->map(fn ($item) => $item->only(['product_id', 'unit_id', 'qty', 'unit_cost', 'batch_id', 'batch_no', 'location_id'])
+        $items = $request->old('items') ?? ($prefill ?: null) ?? $doc->items->map(fn ($item) => $item->only(['product_id', 'unit_id', 'qty', 'unit_cost', 'batch_id', 'batch_no', 'location_id'])
             + ['expired_at' => $item->expired_at?->toDateString()])->all();
         $warehouseId = (int) $request->old('warehouse_id', $doc->warehouse_id);
         $editable = $doc->isDraft() && $request->user()->can('stok.create');
@@ -152,40 +155,6 @@ class StockAdjustmentController extends Controller
             'editable' => $editable,
             'canPost' => $doc->isDraft() && $request->user()->can('stok.update'),
         ]);
-    }
-
-    /**
-     * Data per baris untuk partial _row-in / _row-out: produk (+satuan), nilai item, lokasi gudang, batch tersedia (FEFO).
-     *
-     * @return list<array{product: Product, item: array, locations: Collection, batches: Collection}>
-     */
-    private function rows(StockDirection $direction, int $warehouseId, array $items, bool $suggest = false): array
-    {
-        $products = Product::with(['baseUnit', 'units.unit'])->findMany(array_column($items, 'product_id'))->keyBy('id');
-        $locations = Location::where('warehouse_id', $warehouseId)->orderBy('code')->get();
-
-        return collect($items)->filter(fn ($item) => isset($products[$item['product_id'] ?? 0]))->map(function ($item, $i) use ($direction, $warehouseId, $products, $locations, $suggest) {
-            $product = $products[$item['product_id']];
-            $batches = $direction === StockDirection::Out ? $this->stock->batchesFor($warehouseId, $product->id) : collect();
-            if ($suggest && $product->tracksBatch()) {
-                $item['batch_id'] = $batches->first(fn ($b) => $b->batch && ! $b->batch->isExpired())?->batch->id;
-            }
-
-            return ['i' => $i, 'product' => $product, 'item' => $item, 'locations' => $locations, 'batches' => $batches];
-        })->values()->all();
-    }
-
-    private function findProduct(string $q): ?Product
-    {
-        $q = trim($q);
-        $id = ProductBarcode::where('barcode', $q)->value('product_id')
-            ?? Product::where('sku', $q)->value('id');
-        if (! $id) {
-            $matches = Product::where('name', 'like', "%$q%")->limit(2)->pluck('id');
-            $id = $matches->count() === 1 ? $matches->first() : null;
-        }
-
-        return $id ? Product::where('is_active', true)->find($id) : null;
     }
 
     private function afterSave(StockAdjustmentRequest $request, StockAdjustment $doc, string $verb)

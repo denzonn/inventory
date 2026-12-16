@@ -72,11 +72,12 @@
             <span class="material-symbols-outlined ms-18 text-primary" aria-hidden="true">check_box</span>
             <span id="bulk-count" class="font-label text-label-md text-on-primary-container tabular-nums">0 produk dipilih</span>
         </div>
-        {{-- Fase 3: kirim produk terpilih ke halaman Cetak Label --}}
-        <button type="button" disabled title="Segera hadir (Fase 3)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary text-on-primary shadow-subtle opacity-60 cursor-not-allowed">
-            <span class="material-symbols-outlined ms-16" aria-hidden="true">qr_code_2</span>
-            <span class="font-label text-label-md">Cetak Label Terpilih</span>
-        </button>
+        <form id="print-labels-form" method="GET" action="{{ route('labels.index') }}">
+            <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-primary text-on-primary shadow-subtle">
+                <span class="material-symbols-outlined ms-16" aria-hidden="true">qr_code_2</span>
+                <span class="font-label text-label-md">Cetak Label Terpilih</span>
+            </button>
+        </form>
     </div>
 
     <section aria-label="Daftar produk" class="bg-surface rounded border border-outline-variant shadow-subtle flex flex-col overflow-hidden">
@@ -109,7 +110,7 @@
                         @endphp
                         <tr class="hover:bg-surface-container-low">
                             <td class="px-3 py-2">
-                                <input type="checkbox" value="{{ $product->id }}" aria-label="Pilih {{ $product->name }}" class="row-check w-4 h-4 rounded-sm border-outline text-primary focus:ring-primary">
+                                <input type="checkbox" name="products[]" form="print-labels-form" value="{{ $product->id }}" aria-label="Pilih {{ $product->name }}" class="row-check w-4 h-4 rounded-sm border-outline text-primary focus:ring-primary">
                             </td>
                             <td class="px-2.5 py-2">
                                 <div class="flex items-center gap-2.5">
