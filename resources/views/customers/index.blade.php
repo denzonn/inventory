@@ -57,8 +57,7 @@
                             <td class="px-3 py-2.5 font-body text-body-sm text-on-surface whitespace-nowrap">{{ $customer->contact_person ?? '—' }}</td>
                             <td class="px-3 py-2.5 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">{{ $customer->phone ?? '—' }}</td>
                             <td class="px-3 py-2.5 font-body text-body-sm text-on-surface whitespace-nowrap">{{ $customer->city }}</td>
-                            {{-- Fase 4: total SO tahun ini dari sales_orders --}}
-                            <td class="px-3 py-2.5 font-label text-label-md text-on-surface text-right tabular-nums whitespace-nowrap">{{ rupiah(0) }}</td>
+                            <td class="px-3 py-2.5 font-label text-label-md text-on-surface text-right tabular-nums whitespace-nowrap">{{ rupiah($customer->year_total ?? 0) }}</td>
                             <td class="px-3 py-2.5 whitespace-nowrap"><x-status-badge :active="$customer->is_active" /></td>
                             <td class="px-3 py-2.5 text-right whitespace-nowrap">
                                 @can('master.update')

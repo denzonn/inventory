@@ -64,16 +64,16 @@
         </div>
     </section>
 
-    {{-- Fase 4: isi KPI dari purchase_orders & goods_receipts --}}
+    {{-- KPI dari PO yang sudah disetujui (gudang yang bisa diakses); lead time = tanggal PO -> penerimaan pertama. --}}
     <section class="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
-        <x-kpi-card label="Total PO" value="0 PO" hint="0 selesai • 0 berjalan" hint-class="text-status-approved" icon="shopping_cart" />
-        <x-kpi-card label="Nilai Pembelian" :value="rupiah(0)" hint="Tahun ini" hint-class="text-on-secondary-container" icon="payments" icon-class="bg-secondary-container text-on-secondary-container" />
-        <x-kpi-card label="Rata-rata Lead Time" value="—" hint="Belum ada penerimaan" hint-class="text-status-approved" icon="schedule" icon-class="bg-status-approved-bg text-status-approved" />
+        <x-kpi-card label="Total PO" :value="$kpi['count'].' PO'" :hint="$kpi['done'].' selesai • '.($kpi['count'] - $kpi['done']).' berjalan'" hint-class="text-status-approved" icon="shopping_cart" />
+        <x-kpi-card label="Nilai Pembelian" :value="rupiah($kpi['year_total'])" hint="Tahun ini" hint-class="text-on-secondary-container" icon="payments" icon-class="bg-secondary-container text-on-secondary-container" />
+        <x-kpi-card label="Rata-rata Lead Time" :value="$kpi['lead_time'] === null ? '—' : qty($kpi['lead_time']).' hari'" :hint="$kpi['lead_count'] ? 'Dari '.$kpi['lead_count'].' PO diterima' : 'Belum ada penerimaan'" hint-class="text-status-approved" icon="schedule" icon-class="bg-status-approved-bg text-status-approved" />
     </section>
 
     <section class="bg-surface rounded border border-outline-variant shadow-subtle flex flex-col">
         <div class="px-6 pt-4 border-b border-outline-variant flex flex-wrap items-center gap-6" role="tablist" aria-label="Detail aktivitas supplier" data-tabs>
-            @foreach (['produk' => ['package_2', 'Produk Disuplai', $supplier->products->count()], 'po' => ['receipt_long', 'Riwayat PO', 0], 'batch' => ['qr_code_scanner', 'Batch Diterima', 0]] as $key => [$icon, $label, $count])
+            @foreach (['produk' => ['package_2', 'Produk Disuplai', $supplier->products->count()], 'po' => ['receipt_long', 'Riwayat PO', $orders->count()], 'batch' => ['qr_code_scanner', 'Batch Diterima', $batches->count()]] as $key => [$icon, $label, $count])
                 <button type="button" role="tab" id="tab-{{ $key }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}" aria-controls="panel-{{ $key }}" data-tab-target="panel-{{ $key }}" data-on="{{ $tabOn }}" data-off="{{ $tabOff }}" class="tab-btn inline-flex items-center gap-2 pb-3 border-b-2 transition-colors duration-state-change {{ $loop->first ? $tabOn : $tabOff }}">
                     <span class="material-symbols-outlined icon-18" aria-hidden="true">{{ $icon }}</span>
                     <span class="font-label text-label-lg">{{ $label }}</span>
@@ -109,7 +109,6 @@
             </table>
         </div>
 
-        {{-- Fase 4: riwayat PO supplier --}}
         <div id="panel-po" role="tabpanel" aria-labelledby="tab-po" hidden class="tab-panel overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
@@ -122,7 +121,17 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-outline-variant">
-                    <x-empty-row colspan="5">Belum ada Purchase Order untuk supplier ini.</x-empty-row>
+                    @forelse ($orders as $po)
+                        <tr class="hover:bg-surface-container-low transition-colors duration-state-change">
+                            <td class="px-6 py-3.5 whitespace-nowrap"><a href="{{ $po->url() }}" class="font-mono text-mono-sm text-primary hover:underline">{{ $po->number }}</a></td>
+                            <td class="px-6 py-3.5 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">{{ $po->order_date->translatedFormat('d M Y') }}</td>
+                            <td class="px-6 py-3.5 font-body text-body-sm text-on-surface">{{ $po->warehouse->name }}</td>
+                            <td class="px-6 py-3.5 font-label text-label-md text-on-surface text-right tabular-nums whitespace-nowrap">{{ rupiah($po->total) }}</td>
+                            <td class="px-6 py-3.5 whitespace-nowrap"><x-status-badge :variant="$po->status->variant()">{{ $po->status->label() }}</x-status-badge></td>
+                        </tr>
+                    @empty
+                        <x-empty-row colspan="5">Belum ada Purchase Order untuk supplier ini.</x-empty-row>
+                    @endforelse
                 </tbody>
             </table>
         </div>

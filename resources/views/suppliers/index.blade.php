@@ -49,8 +49,7 @@
                             <td class="px-2.5 py-2.5 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">{{ $supplier->phone ?? '—' }}</td>
                             <td class="px-2.5 py-2.5 font-body text-body-sm text-on-surface-variant whitespace-nowrap">{{ $supplier->email ?? '—' }}</td>
                             <td class="px-2.5 py-2.5 font-body text-body-sm text-on-surface whitespace-nowrap tabular-nums">{{ $supplier->payment_term_days ? $supplier->payment_term_days.' hari' : 'Tunai' }}</td>
-                            {{-- Fase 4: total PO tahun ini dari purchase_orders --}}
-                            <td class="px-2.5 py-2.5 font-label text-label-md text-on-surface text-right tabular-nums whitespace-nowrap">{{ rupiah(0) }}</td>
+                            <td class="px-2.5 py-2.5 font-label text-label-md text-on-surface text-right tabular-nums whitespace-nowrap">{{ rupiah($supplier->year_total ?? 0) }}</td>
                             <td class="px-2.5 py-2.5 whitespace-nowrap"><x-status-badge :active="$supplier->is_active" /></td>
                             <td class="px-2.5 py-2.5 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1">

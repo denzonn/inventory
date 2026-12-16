@@ -33,6 +33,9 @@ class RolePermissionSeeder extends Seeder
             'stok' => [...self::CRU, 'export'],
             'transfer' => self::CRU,
             'opname' => self::CRU,
+            // Terima barang PO & kirim SO = stok.create; dokumennya cukup dilihat.
+            'purchase-order' => ['view'],
+            'sales-order' => ['view'],
             'laporan' => ['view'],
         ],
         'purchasing' => [
@@ -52,6 +55,8 @@ class RolePermissionSeeder extends Seeder
             'stok' => ['view', 'create'],
             'transfer' => ['view', 'create'],
             'opname' => ['view', 'create'],
+            'purchase-order' => ['view'],
+            'sales-order' => ['view'],
         ],
     ];
 

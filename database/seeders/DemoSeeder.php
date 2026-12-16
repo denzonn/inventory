@@ -3,18 +3,26 @@
 namespace Database\Seeders;
 
 use App\Enums\BarcodeType;
+use App\Enums\PurchaseOrderStatus;
+use App\Enums\SalesOrderStatus;
 use App\Enums\StockDirection;
 use App\Models\Batch;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\PurchaseOrder;
+use App\Models\SalesOrder;
 use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\DeliveryService;
+use App\Services\GoodsReceiptService;
 use App\Services\ProductService;
+use App\Services\PurchaseOrderService;
+use App\Services\SalesOrderService;
 use App\Services\StockAdjustmentService;
 use App\Services\StockOpnameService;
 use App\Services\TransferService;
@@ -242,6 +250,7 @@ class DemoSeeder extends Seeder
             ->each(fn (Batch $b) => $b->update(['supplier_id' => $b->product->suppliers->first()?->id]));
 
         $this->seedTransfersAndOpnames(app(TransferService::class), app(StockOpnameService::class));
+        $this->seedOrders();
         auth()->forgetUser();
     }
 
@@ -295,5 +304,108 @@ class DemoSeeder extends Seeder
         $items = $opname->items()->get();
         $counted = $items->take((int) ceil($items->count() * 0.7));
         $opnames->count($opname, $counted->mapWithKeys(fn ($i, $n) => [$i->id => ['qty' => $i->qty_system - ($n % 9 === 4 ? 1 : 0), 'notes' => $n % 9 === 4 ? 'Kemasan hilang' : null]])->all(), $admin, 'mobile');
+    }
+
+    /**
+     * PO & SO di semua status lewat service (penerimaan bertahap, pengiriman sebagian, reservasi aktif).
+     * Gudang JKT-01 & BDG-01 (SBY-01 sedang dibekukan opname). pending_approval di-set langsung: alurnya baru ada di Fase 5.
+     */
+    private function seedOrders(): void
+    {
+        $orders = app(PurchaseOrderService::class);
+        $receipts = app(GoodsReceiptService::class);
+        $sales = app(SalesOrderService::class);
+        $deliveries = app(DeliveryService::class);
+        $wh = Warehouse::pluck('id', 'code');
+        $user = fn (string $role) => auth()->setUser(User::firstWhere('email', "$role@inventra.test"));
+        $line = function (string $name, float $qty, string $price, ?string $unit = null, float $discount = 0) {
+            $product = Product::with('units.unit')->firstWhere('name', $name);
+            $derived = $unit ? $product->units->first(fn ($u) => $u->unit->code === $unit) : null;
+
+            return ['product_id' => $product->id, 'unit_id' => $derived?->unit_id ?? $product->base_unit_id, 'qty' => $qty,
+                'price' => bcmul($product->{$price}, (string) ($derived?->conversion ?? 1), 2), 'discount_percent' => $discount];
+        };
+        $po = fn (string $supplier, string $warehouse, int $daysAgo, array $items, ?string $notes = null) => $orders->save([
+            'warehouse_id' => $wh[$warehouse], 'supplier_id' => Supplier::firstWhere('code', $supplier)->id, 'order_date' => today()->subDays($daysAgo)->toDateString(),
+            'expected_date' => today()->subDays($daysAgo - 5)->toDateString(), 'notes' => $notes, 'tax_enabled' => true, 'items' => $items,
+        ]);
+        // Terima qty per baris (indeks item PO) dengan batch/expired sesuai pelacakan produk.
+        $receive = function (PurchaseOrder $order, array $qtys, int $daysAgo, string $sj) use ($receipts) {
+            $lines = [];
+            foreach ($order->items()->with('product')->get()->values() as $n => $item) {
+                if (! ($qtys[$n] ?? 0)) {
+                    continue;
+                }
+                $lines[] = ['purchase_order_item_id' => $item->id, 'qty' => $qtys[$n], 'location_code' => 'A-01-02',
+                    'batch_no' => $item->product->track_batch ? sprintf('PO%d-%02d-%s', $order->id, $n + 1, today()->subDays($daysAgo)->format('ymd')) : null,
+                    'expired_at' => $item->product->track_expiry ? today()->addDays(300 + $n * 30)->toDateString() : null];
+            }
+
+            return $receipts->receive($order, ['received_at' => today()->subDays($daysAgo)->toDateString(), 'supplier_delivery_no' => $sj, 'lines' => $lines]);
+        };
+
+        $user('purchasing');
+        $closed = $po('SUP-001', 'GDG-JKT-01', 14, [$line('Keripik Singkong Balado 200g', 10, 'cost_price', 'KARTON'), $line('Biskuit Kelapa Kaleng 650g', 5, 'cost_price', 'KARTON', 2)], 'Restock snack akhir tahun');
+        $received = $po('SUP-002', 'GDG-JKT-01', 12, [$line('Kertas HVS A4 70gsm', 20, 'cost_price', 'KARTON'), $line('Lakban Bening 48mm', 1, 'cost_price', 'KARTON')]);
+        $partial = $po('SUP-006', 'GDG-JKT-01', 9, [$line('Masker Medis 3-Ply', 400, 'cost_price', null, 5), $line('Alkohol 70% 1L', 150, 'cost_price'), $line('Sarung Tangan Nitril M', 60, 'cost_price', null, 2)], 'Sertakan COA batch terbaru');
+        $sent = $po('SUP-003', 'GDG-JKT-01', 4, [$line('Air Mineral 600ml', 20, 'cost_price', 'KARTON'), $line('Minuman Isotonik 500ml', 10, 'cost_price', 'KARTON')]);
+        $approved = $po('SUP-004', 'GDG-BDG-01', 3, [$line('Label Barcode 33x15mm', 10, 'cost_price', 'BOX'), $line('Kertas Thermal Struk 80x80mm', 4, 'cost_price', 'KARTON')]);
+        $pending = $po('SUP-005', 'GDG-JKT-01', 2, [$line('Palet Plastik 120x100', 20, 'cost_price'), $line('Stretch Film 50cm', 6, 'cost_price', 'KARTON')]);
+        $po('SUP-002', 'GDG-JKT-01', 0, [$line('Pulpen Gel Hitam 0.5mm', 10, 'cost_price', 'BOX'), $line('Spidol Permanen Hitam', 5, 'cost_price', 'BOX')], 'Kebutuhan ATK Januari');
+        $cancelled = $po('SUP-003', 'GDG-BDG-01', 8, [$line('Bubble Wrap 125cm x 50m', 5, 'cost_price')], 'Salah supplier');
+
+        $user('manager-cabang');
+        foreach ([$closed, $received, $partial, $sent, $approved] as $order) {
+            $orders->approve($order);
+        }
+        $orders->cancel($cancelled);
+        $pending->update(['status' => PurchaseOrderStatus::PendingApproval]);
+        $user('purchasing');
+        foreach ([$closed, $received, $partial, $sent] as $order) {
+            $orders->send($order); // MAIL_MAILER=log
+        }
+
+        $user('admin-gudang');
+        $receive($closed, [6, 5], 11, 'SJ-SMJ/2026/1101');
+        $receive($closed, [4], 10, 'SJ-SMJ/2026/1107');
+        $receive($received, [20, 1], 9, 'SJ-KS/2026/0442');
+        $receive($partial, [260, 150], 6, 'SJ-MFU/2026/8841');
+        $user('manager-cabang');
+        $orders->close($closed->refresh());
+
+        // SO: sales membuat, manager menyetujui (reservasi), gudang picking & kirim.
+        $user('sales');
+        $so = fn (string $customer, int $daysAgo, array $items, ?string $notes = null) => $sales->save([
+            'warehouse_id' => $wh['GDG-JKT-01'], 'customer_id' => Customer::firstWhere('code', $customer)->id, 'order_date' => today()->subDays($daysAgo)->toDateString(),
+            'ship_date' => today()->subDays($daysAgo - 2)->toDateString(), 'ship_address' => Customer::firstWhere('code', $customer)->city, 'notes' => $notes, 'tax_enabled' => true, 'items' => $items,
+        ]);
+        $soClosed = $so('CUST-001', 13, [$line('Air Mineral 600ml', 4, 'sell_price', 'KARTON'), $line('Teh Celup Melati isi 25', 20, 'sell_price')]);
+        $soDelivered = $so('CUST-004', 10, [$line('Alkohol 70% 1L', 12, 'sell_price'), $line('Kertas HVS A4 70gsm', 10, 'sell_price')]);
+        $soPartial = $so('CUST-002', 7, [$line('Minuman Isotonik 500ml', 48, 'sell_price', null, 5), $line('Kopi Bubuk Robusta 200g', 30, 'sell_price'), $line('Lakban Bening 48mm', 24, 'sell_price')], 'Prioritaskan pengiriman sebelum akhir pekan');
+        $soPicking = $so('CUST-003', 4, [$line('Pulpen Gel Hitam 0.5mm', 5, 'sell_price', 'BOX'), $line('Air Mineral 600ml', 2, 'sell_price', 'KARTON')]);
+        $soApproved = $so('CUST-005', 2, [$line('Teh Celup Melati isi 25', 15, 'sell_price'), $line('Minuman Isotonik 500ml', 24, 'sell_price')]);
+        $soPending = $so('CUST-001', 1, [$line('Kertas HVS A4 70gsm', 15, 'sell_price')]);
+        $so('CUST-006', 0, [$line('Lakban Bening 48mm', 12, 'sell_price', null, 3)], 'Menunggu konfirmasi harga');
+        $soCancelled = $so('CUST-002', 6, [$line('Kopi Bubuk Robusta 200g', 10, 'sell_price')]);
+
+        $user('manager-cabang');
+        foreach ([$soClosed, $soDelivered, $soPartial, $soPicking, $soApproved, $soCancelled] as $order) {
+            $sales->approve($order);
+        }
+        $sales->cancel($soCancelled);
+        $soPending->update(['status' => SalesOrderStatus::PendingApproval]);
+
+        $user('admin-gudang');
+        foreach ([$soClosed, $soDelivered, $soPartial, $soPicking] as $order) {
+            $sales->startPicking($order);
+        }
+        $ship = fn (SalesOrder $order, array $qtys, int $daysAgo) => $deliveries->deliver($order, ['delivered_at' => today()->subDays($daysAgo)->toDateString(),
+            'lines' => $order->items()->get()->values()->map(fn ($item, $n) => ['sales_order_item_id' => $item->id, 'qty' => $qtys[$n] ?? 0])->all()]);
+        $ship($soClosed, [4, 20], 11);
+        $ship($soDelivered, [6, 10], 8);
+        $ship($soDelivered, [6], 7);
+        $ship($soPartial, [24, 30], 5);
+        $user('manager-cabang');
+        $sales->close($soClosed);
     }
 }

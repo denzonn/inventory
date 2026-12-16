@@ -6,12 +6,16 @@ use App\Http\Controllers\BranchController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ContextController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DeliveryController;
 use App\Http\Controllers\ExpiryController;
+use App\Http\Controllers\GoodsReceiptController;
 use App\Http\Controllers\LabelController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductTransferController;
+use App\Http\Controllers\PurchaseOrderController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\StockAdjustmentController;
 use App\Http\Controllers\StockCardController;
 use App\Http\Controllers\StockController;
@@ -153,6 +157,62 @@ Route::middleware('auth')->group(function () {
             Route::post('{stockOpname}/post', 'post')->name('post');
             Route::post('{stockOpname}/cancel', 'cancel')->name('cancel');
         });
+    });
+
+    // Purchase Order (purchase-order.*): create = draft, approve = setujui (Fase 4: langsung; Fase 5: alur approval), update = kirim email/tutup/batal
+    Route::controller(PurchaseOrderController::class)->prefix('purchase-orders')->name('purchase-orders.')->group(function () {
+        Route::get('/', 'index')->middleware('can:purchase-order.view')->name('index');
+        Route::middleware('can:purchase-order.create')->group(function () {
+            Route::get('create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('{purchaseOrder}/edit', 'edit')->name('edit');
+            Route::put('{purchaseOrder}', 'update')->name('update');
+        });
+        Route::middleware('can:purchase-order.view')->group(function () {
+            Route::get('{purchaseOrder}', 'show')->name('show');
+            Route::get('{purchaseOrder}/print', 'print')->name('print');
+        });
+        Route::post('{purchaseOrder}/approve', 'approve')->middleware('can:purchase-order.approve')->name('approve');
+        Route::middleware('can:purchase-order.update')->group(function () {
+            Route::post('{purchaseOrder}/send', 'send')->name('send');
+            Route::post('{purchaseOrder}/close', 'close')->name('close');
+            Route::post('{purchaseOrder}/cancel', 'cancel')->name('cancel');
+        });
+    });
+    // Penerimaan Barang: lihat = purchase-order.view, posting = stok.create (operasional gudang)
+    Route::controller(GoodsReceiptController::class)->prefix('goods-receipts')->name('goods-receipts.')->middleware('can:purchase-order.view')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('create', 'create')->middleware('can:stok.create')->name('create');
+        Route::post('/', 'store')->middleware('can:stok.create')->name('store');
+        Route::get('{goodsReceipt}', 'show')->name('show');
+    });
+
+    // Sales Order (sales-order.*): approve = setujui + reservasi stok, update = picking/tutup/batal
+    Route::controller(SalesOrderController::class)->prefix('sales-orders')->name('sales-orders.')->group(function () {
+        Route::get('/', 'index')->middleware('can:sales-order.view')->name('index');
+        Route::middleware('can:sales-order.create')->group(function () {
+            Route::get('create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('{salesOrder}/edit', 'edit')->name('edit');
+            Route::put('{salesOrder}', 'update')->name('update');
+        });
+        Route::middleware('can:sales-order.view')->group(function () {
+            Route::get('{salesOrder}', 'show')->name('show');
+            Route::get('{salesOrder}/picking-list', 'pickingList')->name('picking-list');
+        });
+        Route::post('{salesOrder}/approve', 'approve')->middleware('can:sales-order.approve')->name('approve');
+        Route::middleware('can:sales-order.update')->group(function () {
+            Route::post('{salesOrder}/picking', 'picking')->name('picking');
+            Route::post('{salesOrder}/close', 'close')->name('close');
+            Route::post('{salesOrder}/cancel', 'cancel')->name('cancel');
+        });
+    });
+    // Pengiriman / surat jalan: lihat = sales-order.view, posting = stok.create
+    Route::middleware('can:sales-order.view')->group(function () {
+        Route::get('deliveries', [DeliveryController::class, 'index'])->name('deliveries.index');
+        Route::post('sales-orders/{salesOrder}/deliveries', [DeliveryController::class, 'store'])->middleware('can:stok.create')->name('deliveries.store');
+        Route::get('deliveries/{delivery}', [DeliveryController::class, 'show'])->name('deliveries.show');
+        Route::get('deliveries/{delivery}/print', [DeliveryController::class, 'print'])->name('deliveries.print');
     });
 
     // Pengguna & role (permission pengaturan.*)

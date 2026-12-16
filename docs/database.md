@@ -45,14 +45,14 @@ Pola sama untuk semua dokumen: header + items.
 
 | Tabel | Kolom penting |
 |---|---|
-| purchase_orders | number, branch_id, warehouse_id, supplier_id, order_date, expected_date, status, total, notes |
-| purchase_order_items | purchase_order_id, product_id, unit_id, qty, qty_received, price, subtotal |
-| goods_receipts | number, purchase_order_id, warehouse_id, received_at, status |
-| goods_receipt_items | goods_receipt_id, po_item_id, product_id, batch_no, expired_at, qty |
-| sales_orders | number, branch_id, warehouse_id, customer_id, order_date, status, total |
-| sales_order_items | sales_order_id, product_id, unit_id, qty, qty_delivered, price, subtotal |
-| deliveries | number, sales_order_id, warehouse_id, delivered_at, status |
-| delivery_items | delivery_id, so_item_id, product_id, batch_id, qty |
+| purchase_orders | number (PO/…), branch_id, warehouse_id (gudang tujuan), supplier_id, order_date, expected_date, status (`App\Enums\PurchaseOrderStatus`: draft → pending_approval (Fase 5) → approved → sent → partially_received → received → closed / cancelled), tax_enabled, gross, discount, tax, total, notes, approved_at, approved_by, sent_at, closed_at, created_by, updated_by |
+| purchase_order_items | purchase_order_id, product_id, unit_id, conversion, qty, qty_received (dalam unit_id), price (per unit_id), discount_percent, subtotal (setelah diskon) |
+| goods_receipts | number (GR/…), purchase_order_id, warehouse_id, received_at, supplier_delivery_no, photo_path, status (selalu `posted`), notes, created_by |
+| goods_receipt_items | goods_receipt_id, purchase_order_item_id, product_id, batch_id, batch_no, expired_at, location_id, qty (unit PO; satu baris per split batch) |
+| sales_orders | number (SO/…), branch_id, warehouse_id (gudang asal), customer_id, order_date, ship_date, ship_address, status (`App\Enums\SalesOrderStatus`: draft → pending_approval (Fase 5) → approved → picking → partially_delivered → delivered → closed / cancelled), tax_enabled, gross, discount, tax, total, notes, approved_at, approved_by, picking_at, closed_at, created_by, updated_by |
+| sales_order_items | sales_order_id, product_id, unit_id, conversion, qty, qty_delivered (dalam unit_id), price, discount_percent, subtotal |
+| deliveries | number (DO/…), sales_order_id, warehouse_id, delivered_at, status (selalu `posted`), notes, created_by |
+| delivery_items | delivery_id, sales_order_item_id, product_id, batch_id, qty (unit SO; satu baris per batch aktual) |
 | transfers | number (TRF/…), from_warehouse_id, to_warehouse_id, date, status (`App\Enums\TransferStatus`: draft → in_transit → received / cancelled), notes, sent_at, sent_by, received_at, received_by, created_by, updated_by |
 | transfer_items | transfer_id, product_id, unit_id, conversion, batch_id (draft: pilihan / null = FEFO; setelah kirim: batch aktual, baris dipecah per batch), qty_sent, qty_received (null sampai diterima), notes (wajib bila ada selisih) |
 | stock_adjustments | number (SM/… atau SK/…), direction (`in` = Stok Masuk, `out` = Stok Keluar), warehouse_id, date, reason (`App\Enums\StockReason`), status (`App\Enums\DocumentStatus`), notes, photo_path (bukti stok keluar), posted_at, posted_by |
@@ -60,6 +60,8 @@ Pola sama untuk semua dokumen: header + items.
 | stock_opnames | number (OPN/…), warehouse_id, scope (`App\Enums\OpnameScope`: all/category/location), scope_ids (json), freeze, counter_ids (json user id), status (`App\Enums\OpnameStatus`: draft → in_progress → posted / cancelled), notes, snapshot_at, posted_at, posted_by, created_by, updated_by |
 | stock_opname_items | stock_opname_id, product_id, batch_id, location_id, qty_system (snapshot), unit_cost, qty_counted, qty_diff, counted_by, counted_at, counted_via (web/mobile), notes |
 | document_sequences | prefix, branch_code, year, month, last_number — unik (prefix, branch_code, year, month), reset bulanan |
+
+PO & SO: total dihitung ulang di server (bcmath, pembulatan half-up 2 desimal): `subtotal = qty × price − diskon%`, `gross = Σ qty × price`, `discount = Σ diskon`, `tax = (gross − discount) × config('inventory.tax_rate')%` (env `INVENTORY_TAX_RATE`, default 11) bila `tax_enabled`, `total = gross − discount + tax`. Penerimaan PO meng-update `product_supplier.last_price` (harga per satuan dasar) & `last_purchased_at`. Reservasi SO disimpan di `stock_balances.qty_reserved` baris tanpa batch/lokasi (level produk), sebesar sisa qty belum dikirim × konversi.
 
 Stok Masuk & Stok Keluar manual memakai **satu tabel** `stock_adjustments` dengan kolom `direction` (header & alur sama, beda hanya kolom item yang dipakai). Status: `draft → posted` / `cancelled`; Fase 5 menyisipkan `pending_approval → approved` sebelum `posted`.
 

@@ -38,12 +38,12 @@ Urutan disusun berdasarkan dependensi: fondasi data & ledger stok dulu, dokumen 
 - [x] **Monitoring Expired** (bucket expired / ≤ N hari / pantau / aman, filter, export, aksi Transfer / Buat Pemusnahan); N dari `config/inventory.php` `expiry_alert_days` (env `INVENTORY_EXPIRY_ALERT_DAYS`, default 30) — pindah ke tabel `settings` di Fase 6
 
 ## Fase 4 — Pembelian & Penjualan
-- [ ] **Purchase Order**: draft → approval → dikirim ke supplier → diterima sebagian/penuh → selesai
-- [ ] Goods Receipt (penerimaan barang dari PO, input batch/expired)
-- [ ] **Sales Order**: draft → approval → picking → dikirim → selesai
-- [ ] Delivery / surat jalan (stok keluar dari SO)
-- [ ] Reservasi stok saat SO di-approve
-- [ ] Cetak PDF dokumen (PO, surat jalan, transfer)
+- [x] **Purchase Order**: draft → approval → dikirim ke supplier → diterima sebagian/penuh → selesai (approval sementara langsung oleh `purchase-order.approve`; alur bertingkat di Fase 5)
+- [x] Goods Receipt (penerimaan barang dari PO, input batch/expired, lokasi rak, split batch, foto surat jalan supplier)
+- [x] **Sales Order**: draft → approval → picking → dikirim → selesai (approval sementara langsung oleh `sales-order.approve`)
+- [x] Delivery / surat jalan (stok keluar dari SO, FEFO default, batch expired ditolak)
+- [x] Reservasi stok saat SO di-approve (dilepas saat batal/tutup)
+- [x] Cetak PDF dokumen (PO + kirim email ke supplier, picking list, surat jalan, transfer)
 
 ## Fase 5 — Approval
 - [ ] **Approval** workflow generik (PO, SO, transfer, adjustment opname)
