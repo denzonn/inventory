@@ -55,4 +55,57 @@ document.addEventListener('DOMContentLoaded', () => {
         menu.addEventListener('click', (e) => e.stopPropagation());
     });
     document.addEventListener('click', closeAll);
+
+    // Tampil/sembunyikan password (inventra_masuk.html)
+    document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const input = document.getElementById(btn.dataset.togglePassword);
+            const show = input.type === 'password';
+            input.type = show ? 'text' : 'password';
+            btn.setAttribute('aria-pressed', String(show));
+            btn.querySelector('.material-symbols-outlined').textContent = show ? 'visibility_off' : 'visibility';
+        });
+    });
+
+    // Switch (role=switch) dengan hidden input 1/0 di dalamnya (components/switch.blade.php)
+    document.querySelectorAll('[data-switch]').forEach((sw) => {
+        sw.addEventListener('click', () => {
+            const next = sw.getAttribute('aria-checked') !== 'true';
+            sw.setAttribute('aria-checked', String(next));
+            sw.classList.toggle('bg-primary', next);
+            sw.classList.toggle('bg-outline', !next);
+            const knob = sw.querySelector('.switch-knob');
+            knob?.classList.toggle('translate-x-5', next);
+            knob?.classList.toggle('translate-x-0', !next);
+            const input = sw.querySelector('input[type=hidden]');
+            if (input) input.value = next ? '1' : '0';
+        });
+    });
+
+    // Tab generik: [data-tabs] > [data-tab-target="panel-id"]; kelas aktif/nonaktif di data-on / data-off
+    document.querySelectorAll('[data-tabs]').forEach((group) => {
+        const buttons = group.querySelectorAll('[data-tab-target]');
+        buttons.forEach((btn) => btn.addEventListener('click', () => {
+            buttons.forEach((b) => {
+                const active = b === btn;
+                b.setAttribute('aria-selected', String(active));
+                (b.dataset.on || '').split(' ').filter(Boolean).forEach((c) => b.classList.toggle(c, active));
+                (b.dataset.off || '').split(' ').filter(Boolean).forEach((c) => b.classList.toggle(c, !active));
+                const panel = document.getElementById(b.dataset.tabTarget);
+                if (panel) panel.hidden = !active;
+            });
+        }));
+    });
+
+    // Konfirmasi sebelum submit form berbahaya (hapus/nonaktifkan)
+    document.querySelectorAll('form[data-confirm]').forEach((form) => {
+        form.addEventListener('submit', (e) => {
+            if (!window.confirm(form.dataset.confirm)) e.preventDefault();
+        });
+    });
+
+    // Filter yang langsung submit saat berubah
+    document.querySelectorAll('[data-autosubmit]').forEach((el) => {
+        el.addEventListener('change', () => el.form.submit());
+    });
 });

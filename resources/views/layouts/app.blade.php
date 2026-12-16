@@ -186,7 +186,7 @@
             </div>
         </header>
 
-        <main class="flex-1 p-6 flex flex-col gap-5">
+        <main class="{{ $mainClass ?? 'flex-1 p-6 flex flex-col gap-5' }}">
             @if (session('status'))
                 <div role="status" class="flex items-center gap-2 px-4 py-3 rounded border border-status-approved/30 bg-status-approved-bg text-status-approved text-body-sm">
                     <span class="material-symbols-outlined ms-18" aria-hidden="true">check_circle</span>{{ session('status') }}

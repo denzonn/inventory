@@ -5,9 +5,9 @@ Semua tabel punya `id`, `created_at`, `updated_at`. Tabel dokumen juga punya `cr
 ## Organisasi & Akses
 | Tabel | Kolom penting |
 |---|---|
-| branches | code (unik), name, address, is_active |
-| warehouses | branch_id, code, name, allow_negative_stock, use_locations, is_active |
-| locations | warehouse_id, code (rak/bin), name |
+| branches | code (unik), name, city, phone, address, manager_id (users, nullable), is_active |
+| warehouses | branch_id, code (unik), name, address, manager_id (users, nullable), allow_negative_stock, use_locations, is_active |
+| locations | warehouse_id, code (rak/bin, unik per gudang), name |
 | users | name, email, password, is_active, last_login_at |
 | branch_user | user_id, branch_id |
 | warehouse_user | user_id, warehouse_id |
@@ -16,13 +16,14 @@ Semua tabel punya `id`, `created_at`, `updated_at`. Tabel dokumen juga punya `cr
 ## Master
 | Tabel | Kolom penting |
 |---|---|
-| categories | parent_id, name |
+| categories | parent_id, name, description |
 | units | code (PCS, BOX), name |
-| products | sku (unik), name, category_id, base_unit_id, track_batch, track_expiry, min_stock, max_stock, cost_price, sell_price, is_active |
+| products | sku (unik), name, brand, description, image_path (disk public), category_id, base_unit_id, track_batch, track_expiry, min_stock, max_stock, cost_price, sell_price, is_active |
 | product_units | product_id, unit_id, conversion (ke base unit) |
 | product_barcodes | product_id, unit_id, barcode (unik), type |
-| suppliers | code, name, phone, email, address, tax_number, payment_term_days, is_active |
-| customers | code, name, phone, email, address, is_active |
+| suppliers | code (unik), name, contact_person, phone, email, address, tax_number, payment_term_days, is_active |
+| product_supplier | product_id, supplier_id, last_price, last_purchased_at — unik (product_id, supplier_id) |
+| customers | code (unik), name, contact_person, phone, email, address, city, tax_number, is_active |
 
 ## Stok
 | Tabel | Kolom penting |

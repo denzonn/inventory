@@ -1,0 +1,22 @@
+<?php
+
+if (! function_exists('rupiah')) {
+    /** Format uang: rupiah(14500) => "Rp 14.500". */
+    function rupiah(int|float|string|null $amount, bool $prefix = true): string
+    {
+        return ($prefix ? 'Rp ' : '').number_format((float) $amount, 0, ',', '.');
+    }
+}
+
+if (! function_exists('qty')) {
+    /** Format qty decimal(18,4) tanpa nol berlebih: qty("12.5000") => "12,5". */
+    function qty(int|float|string|null $value): string
+    {
+        $value = (float) $value;
+        if (fmod($value, 1.0) == 0.0) {
+            return number_format($value, 0, ',', '.');
+        }
+
+        return rtrim(rtrim(number_format($value, 4, ',', '.'), '0'), ',');
+    }
+}

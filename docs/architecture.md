@@ -52,6 +52,19 @@ mobile/             # aplikasi Flutter (Dart)
 tests/Feature/
 ```
 
+## Scoping Cabang/Gudang
+
+Satu mekanisme untuk semua modul (tanpa global scope, eksplisit di query):
+
+- `User::accessibleBranchIds()` / `accessibleWarehouseIds()` / `canAccessBranch($id)` / `canAccessWarehouse($id)` — super-admin semua; selain itu dari pivot `branch_user`, dan jika user punya baris `warehouse_user` gudang dibatasi ke situ.
+- Trait `App\Models\Concerns\ScopedToAccess` → `Model::accessible(?User)` (semua yang boleh diakses) dan `Model::inContext()` (dipersempit ke pilihan header). Kolom default `branch_id`; override `const ACCESS_COLUMN` (mis. `'id'` di Branch) dan `const ACCESS_BY_WAREHOUSE = true` untuk memfilter berdasarkan gudang (mis. `warehouse_id`).
+- `App\Services\BranchContext` — pilihan cabang/gudang aktif di session (`POST /context`, partial `layouts/partials/context-switcher`). User dengan 1 cabang otomatis terkunci ke cabang itu.
+- Dokumen/stok fase berikut: `use ScopedToAccess;` + `const ACCESS_COLUMN = 'warehouse_id'; const ACCESS_BY_WAREHOUSE = true;`, lalu `StockBalance::inContext()` di list, `abort_unless($user->canAccessWarehouse($id), 404)` di aksi, dan `Rule::in($user->accessibleWarehouseIds())` di Form Request.
+
+## Hak Akses
+
+Permission spatie `{modul}.{aksi}` — modul di `App\Enums\PermissionModule` (master, produk, stok, transfer, opname, purchase-order, sales-order, approval, laporan, pengaturan), aksi view/create/update/delete/approve/export. Default per role di `RolePermissionSeeder`; super-admin lolos via `Gate::before`. Route dilindungi middleware `can:modul.aksi`.
+
 ## Alur Perubahan Stok
 
 ```php

@@ -2,12 +2,23 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\BranchController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\ContextController;
+use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\LocationController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ProductTransferController;
+use App\Http\Controllers\RoleController;
+use App\Http\Controllers\SupplierController;
+use App\Http\Controllers\UnitController;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\WarehouseController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('login', [LoginController::class, 'create'])->name('login');
     Route::post('login', [LoginController::class, 'store'])->middleware('throttle:5,1');
-
     Route::get('forgot-password', [PasswordResetController::class, 'create'])->name('password.request');
     Route::post('forgot-password', [PasswordResetController::class, 'store'])->middleware('throttle:5,1')->name('password.email');
     Route::get('reset-password/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
@@ -16,7 +27,60 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
-
     Route::redirect('/', '/dashboard');
     Route::view('dashboard', 'dashboard')->name('dashboard');
+    Route::post('context', ContextController::class)->name('context.update');
+
+    // Master data: cabang, gudang, lokasi, kategori, satuan, supplier, customer (permission master.*)
+    Route::middleware('can:master.view')->group(function () {
+        Route::get('branches', [BranchController::class, 'index'])->name('branches.index');
+        Route::get('warehouses', [WarehouseController::class, 'index'])->name('warehouses.index');
+        Route::get('categories', [CategoryController::class, 'index'])->name('categories.index');
+        Route::get('suppliers', [SupplierController::class, 'index'])->name('suppliers.index');
+        Route::get('suppliers/{supplier}', [SupplierController::class, 'show'])->name('suppliers.show');
+        Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
+    });
+    Route::middleware('can:master.create')->group(function () {
+        Route::post('branches', [BranchController::class, 'store'])->name('branches.store');
+        Route::post('warehouses', [WarehouseController::class, 'store'])->name('warehouses.store');
+        Route::post('warehouses/{warehouse}/locations', [LocationController::class, 'store'])->name('warehouses.locations.store');
+        Route::post('categories', [CategoryController::class, 'store'])->name('categories.store');
+        Route::post('units', [UnitController::class, 'store'])->name('units.store');
+        Route::post('suppliers', [SupplierController::class, 'store'])->name('suppliers.store');
+        Route::post('customers', [CustomerController::class, 'store'])->name('customers.store');
+    });
+    Route::middleware('can:master.update')->group(function () {
+        Route::put('branches/{branch}', [BranchController::class, 'update'])->name('branches.update');
+        Route::put('warehouses/{warehouse}', [WarehouseController::class, 'update'])->name('warehouses.update');
+        Route::put('warehouses/{warehouse}/locations/{location}', [LocationController::class, 'update'])->scopeBindings()->name('warehouses.locations.update');
+        Route::put('categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+        Route::put('units/{unit}', [UnitController::class, 'update'])->name('units.update');
+        Route::put('suppliers/{supplier}', [SupplierController::class, 'update'])->name('suppliers.update');
+        Route::put('customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+    });
+    Route::middleware('can:master.delete')->group(function () {
+        Route::delete('warehouses/{warehouse}/locations/{location}', [LocationController::class, 'destroy'])->scopeBindings()->name('warehouses.locations.destroy');
+        Route::delete('categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+        Route::delete('units/{unit}', [UnitController::class, 'destroy'])->name('units.destroy');
+    });
+
+    // Produk (permission produk.*)
+    Route::get('products/export', [ProductTransferController::class, 'export'])->middleware('can:produk.export')->name('products.export');
+    Route::post('products/import', [ProductTransferController::class, 'import'])->middleware('can:produk.create')->name('products.import');
+    Route::get('products/barcode', [ProductController::class, 'barcode'])->middleware('can:produk.view')->name('products.barcode');
+    Route::get('products/sku', [ProductController::class, 'sku'])->middleware('can:produk.create')->name('products.sku');
+    Route::get('products', [ProductController::class, 'index'])->middleware('can:produk.view')->name('products.index');
+    Route::get('products/create', [ProductController::class, 'create'])->middleware('can:produk.create')->name('products.create');
+    Route::post('products', [ProductController::class, 'store'])->middleware('can:produk.create')->name('products.store');
+    Route::middleware('can:produk.update')->group(function () {
+        Route::get('products/{product}/edit', [ProductController::class, 'edit'])->name('products.edit');
+        Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
+        Route::patch('products/{product}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');
+    });
+
+    // Pengguna & role (permission pengaturan.*)
+    Route::get('users', [UserController::class, 'index'])->middleware('can:pengaturan.view')->name('users.index');
+    Route::post('users', [UserController::class, 'store'])->middleware('can:pengaturan.create')->name('users.store');
+    Route::put('users/{user}', [UserController::class, 'update'])->middleware('can:pengaturan.update')->name('users.update');
+    Route::put('users/roles/{role}', [RoleController::class, 'update'])->middleware('can:pengaturan.update')->name('users.roles.update');
 });

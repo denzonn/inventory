@@ -1,0 +1,174 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Enums\BarcodeType;
+use App\Models\Branch;
+use App\Models\Category;
+use App\Models\Customer;
+use App\Models\Product;
+use App\Models\Supplier;
+use App\Models\Unit;
+use App\Models\User;
+use App\Models\Warehouse;
+use App\Services\ProductService;
+use Illuminate\Database\Seeder;
+
+/** Data demo: cabang, gudang + rak, kategori, satuan, ~30 produk, supplier, customer, akses user demo. */
+class DemoSeeder extends Seeder
+{
+    public function run(ProductService $products): void
+    {
+        $branches = [];
+        foreach ([
+            ['JKT', 'Jakarta Pusat', 'Jakarta', '021-5550192', 'Jl. KH. Mas Mansyur No. 45, Tanah Abang, Jakarta Pusat', [
+                ['GDG-JKT-01', 'Gudang Utama Tanah Abang', 'Jl. KH. Mas Mansyur No. 45, Tanah Abang', false, true],
+                ['GDG-JKT-02', 'Gudang Transit Kemayoran', 'Jl. Benyamin Sueb Blok B-12, Kemayoran', true, true],
+                ['GDG-JKT-03', 'Gudang Retur & Karantina', 'Jl. Industri Raya Kav. 8, Gunung Sahari', false, false],
+            ]],
+            ['BDG', 'Bandung', 'Bandung', '022-4231100', 'Jl. Soekarno-Hatta No. 590, Bandung', [
+                ['GDG-BDG-01', 'Gudang Utama Bandung', 'Jl. Soekarno-Hatta No. 590', false, true],
+                ['GDG-BDG-02', 'Gudang Cimahi', 'Jl. Raya Cibabat No. 12, Cimahi', false, false],
+            ]],
+            ['SBY', 'Surabaya', 'Surabaya', '031-7489200', 'Jl. Rungkut Industri III No. 7, Surabaya', [
+                ['GDG-SBY-01', 'Gudang Utama Rungkut', 'Jl. Rungkut Industri III No. 7', false, true],
+                ['GDG-SBY-02', 'Gudang Margomulyo', 'Jl. Margomulyo Permai Blok F-3', false, true],
+            ]],
+        ] as [$code, $name, $city, $phone, $address, $warehouses]) {
+            $branch = Branch::updateOrCreate(['code' => $code], compact('name', 'city', 'phone', 'address'));
+            $branches[$code] = $branch;
+
+            foreach ($warehouses as [$whCode, $whName, $whAddress, $negative, $useLocations]) {
+                $warehouse = Warehouse::updateOrCreate(['code' => $whCode], [
+                    'branch_id' => $branch->id, 'name' => $whName, 'address' => $whAddress,
+                    'allow_negative_stock' => $negative, 'use_locations' => $useLocations,
+                ]);
+                if ($useLocations) {
+                    foreach ([['A-01-01', 'Rak Utama — Zona A1 (Fast Moving)'], ['A-01-02', 'Rak Sekunder — Zona A1'], ['B-01-01', 'Rak Pallet Berat — Zona B1'], ['C-01-01', 'Rak Cold Storage — Zona C1']] as [$locCode, $locName]) {
+                        $warehouse->locations()->updateOrCreate(['code' => $locCode], ['name' => $locName]);
+                    }
+                }
+            }
+        }
+
+        // Akses user demo: super-admin = semua (tanpa pivot); lainnya cabang JKT, manager juga BDG.
+        $jkt = $branches['JKT'];
+        foreach (User::whereIn('email', array_map(fn ($r) => "$r@inventra.test", array_keys(DatabaseSeeder::ROLES)))->get() as $user) {
+            if ($user->hasRole('super-admin')) {
+                continue;
+            }
+            $user->branches()->sync($user->hasRole('manager-cabang') ? [$jkt->id, $branches['BDG']->id] : [$jkt->id]);
+            if ($user->hasRole('staff-gudang')) {
+                $user->warehouses()->sync([Warehouse::firstWhere('code', 'GDG-JKT-01')->id]);
+            }
+        }
+        $jkt->update(['manager_id' => User::firstWhere('email', 'manager-cabang@inventra.test')?->id]);
+        Warehouse::where('code', 'GDG-JKT-01')->update(['manager_id' => User::firstWhere('email', 'admin-gudang@inventra.test')?->id]);
+
+        $units = collect([
+            'PCS' => 'Pieces (Satuan Eceran)', 'BOX' => 'Box / Kotak', 'KARTON' => 'Karton', 'PACK' => 'Pack',
+            'ROLL' => 'Roll', 'BOTOL' => 'Botol', 'KG' => 'Kilogram', 'UNIT' => 'Unit', 'RIM' => 'Rim',
+        ])->map(fn ($name, $code) => Unit::updateOrCreate(['code' => $code], ['name' => $name]));
+
+        $cat = fn (string $name, ?Category $parent = null, ?string $desc = null) => Category::firstOrCreate(['name' => $name, 'parent_id' => $parent?->id], ['description' => $desc]);
+        $makanan = $cat('Makanan', null, 'Kategori induk untuk seluruh produk makanan kemasan, bahan pangan, dan camilan.');
+        $snack = $cat('Snack', $makanan, 'Aneka makanan ringan siap santap untuk distribusi ritel dan grosir.');
+        $categories = [
+            'keripik' => $cat('Keripik', $snack, 'Produk keripik singkong, kentang, dan tempe kemasan.'),
+            'biskuit' => $cat('Biskuit & Wafer', $snack, 'Biskuit kaleng, wafer stik, dan kue kering kemasan ritel.'),
+            'minuman' => $cat('Minuman', $makanan, 'Minuman botol, teh celup, kopi kemasan, dan air mineral.'),
+            'atk' => $cat('ATK & Kertas', null, 'Perlengkapan alat tulis kantor, kertas struk thermal, dan label barcode.'),
+            'elektronik' => $cat('Elektronik & Perangkat', null, 'Perangkat keras POS, pemindai barcode, dan printer label termal.'),
+            'kemasan' => $cat('Kemasan & Logistik', null, 'Kardus packing, lakban, bubble wrap, dan palet penyimpanan.'),
+            'farmasi' => $cat('Farmasi & Medis', null, 'Alat kesehatan habis pakai dan bahan farmasi.'),
+        ];
+
+        $suppliers = collect([
+            ['SUP-001', 'PT Sumber Makmur Jaya', 'Hendra Wijaya', '021-5432-8810', 'hendra@sumbermakmur.co.id', 'Jl. Daan Mogot Km. 11 No. 48, Cengkareng, Jakarta Barat', '01.345.678.9-042.000', 30],
+            ['SUP-002', 'CV Karya Sentosa', 'Lina Marlina', '021-5591-2201', 'lina@karyasentosa.co.id', 'Jl. Gatot Subroto No. 21, Tangerang', null, 14],
+            ['SUP-003', 'PT Mitra Logistik Nusantara', 'Agus Salim', '031-8471-0092', 'agus@mitralogistik.co.id', 'Jl. Kenjeran No. 101, Surabaya', '02.111.222.3-611.000', 30],
+            ['SUP-004', 'PT Anugerah Kertas Mandiri', 'Dewi Kartika', '022-7301-5544', 'dewi@anugerahkertas.co.id', 'Jl. Moh. Toha No. 77, Bandung', '03.987.654.3-421.000', 45],
+            ['SUP-005', 'UD Sentosa Abadi', 'Bambang Sutrisno', '024-3550-1180', null, 'Jl. Kaligawe No. 5, Semarang', null, 0],
+            ['SUP-006', 'PT Medika Farma Utama', 'dr. Rani Puspita', '021-2960-3300', 'rani@medikafarma.co.id', 'Jl. Pulo Gadung No. 9, Jakarta Timur', '01.222.333.4-005.000', 30],
+        ])->map(fn ($s) => Supplier::updateOrCreate(['code' => $s[0]], [
+            'name' => $s[1], 'contact_person' => $s[2], 'phone' => $s[3], 'email' => $s[4], 'address' => $s[5], 'tax_number' => $s[6], 'payment_term_days' => $s[7],
+        ]))->values();
+
+        foreach ([
+            ['CUST-001', 'PT Retail Nusantara Tbk', 'Rina Hartono', '021-5790-1122', 'Jakarta'],
+            ['CUST-002', 'Toko Sinar Jaya', 'Budi Hartanto', '022-4210-8890', 'Bandung'],
+            ['CUST-003', 'CV Maju Bersama', 'Sri Wahyuni', '031-5320-7781', 'Surabaya'],
+            ['CUST-004', 'Apotek Sehat Selalu', 'apt. Yudi Pratama', '021-8890-1234', 'Jakarta'],
+            ['CUST-005', 'Minimarket Berkah', 'Siti Aminah', '024-7601-2233', 'Semarang'],
+            ['CUST-006', 'PT Distribusi Medan Raya', 'Togar Simanjuntak', '061-4556-7788', 'Medan'],
+        ] as [$code, $name, $contact, $phone, $city]) {
+            Customer::updateOrCreate(['code' => $code], ['name' => $name, 'contact_person' => $contact, 'phone' => $phone, 'city' => $city]);
+        }
+
+        // [nama, kategori, satuan dasar, batch, expired, min, harga pokok, harga jual, [satuan turunan => konversi]]
+        $items = [
+            ['Keripik Singkong Balado 200g', 'keripik', 'PCS', true, true, 50, 9500, 13000, ['KARTON' => 24]],
+            ['Keripik Kentang Original 68g', 'keripik', 'PCS', true, true, 100, 7800, 10500, ['KARTON' => 48]],
+            ['Keripik Tempe Pedas 150g', 'keripik', 'PCS', true, true, 40, 8200, 12000, ['KARTON' => 24]],
+            ['Biskuit Kelapa Kaleng 650g', 'biskuit', 'PCS', true, true, 30, 32000, 41500, ['KARTON' => 12]],
+            ['Wafer Stik Coklat 300g', 'biskuit', 'PCS', true, true, 60, 14500, 19000, ['KARTON' => 24]],
+            ['Kue Kering Nastar 250g', 'biskuit', 'PCS', true, true, 20, 38000, 52000, ['KARTON' => 12]],
+            ['Air Mineral 600ml', 'minuman', 'BOTOL', true, true, 240, 2100, 3500, ['KARTON' => 24]],
+            ['Teh Celup Melati isi 25', 'minuman', 'BOX', true, true, 50, 6800, 9500, ['KARTON' => 48]],
+            ['Kopi Bubuk Robusta 200g', 'minuman', 'PACK', true, true, 40, 18500, 26000, ['KARTON' => 20]],
+            ['Minuman Isotonik 500ml', 'minuman', 'BOTOL', true, true, 120, 4800, 7000, ['KARTON' => 24]],
+            ['Kertas Thermal Struk 80x80mm', 'atk', 'ROLL', false, false, 50, 14500, 19000, ['BOX' => 12, 'KARTON' => 48]],
+            ['Kertas HVS A4 70gsm', 'atk', 'RIM', false, false, 30, 42000, 52000, ['KARTON' => 5]],
+            ['Label Barcode 33x15mm', 'atk', 'ROLL', false, false, 40, 21000, 29000, ['BOX' => 10]],
+            ['Pulpen Gel Hitam 0.5mm', 'atk', 'PCS', false, false, 100, 2500, 4000, ['BOX' => 12]],
+            ['Spidol Permanen Hitam', 'atk', 'PCS', false, false, 50, 6500, 9000, ['BOX' => 12]],
+            ['Scanner Barcode 2D Wireless', 'elektronik', 'UNIT', true, false, 5, 850000, 1150000, []],
+            ['Printer Label Thermal 4 inch', 'elektronik', 'UNIT', true, false, 3, 2150000, 2750000, []],
+            ['Printer Struk 58mm Bluetooth', 'elektronik', 'UNIT', true, false, 5, 480000, 650000, []],
+            ['Baterai Alkaline AA', 'elektronik', 'PCS', false, true, 100, 4200, 6500, ['PACK' => 4, 'BOX' => 48]],
+            ['Kabel USB Type-C 1m', 'elektronik', 'PCS', false, false, 30, 18000, 32000, ['BOX' => 20]],
+            ['Karton Box 40x30x30 cm', 'kemasan', 'PCS', false, false, 100, 5200, 7500, ['PACK' => 25]],
+            ['Lakban Bening 48mm', 'kemasan', 'ROLL', false, false, 60, 8500, 12000, ['KARTON' => 72]],
+            ['Bubble Wrap 125cm x 50m', 'kemasan', 'ROLL', false, false, 10, 165000, 210000, []],
+            ['Stretch Film 50cm', 'kemasan', 'ROLL', false, false, 20, 62000, 85000, ['KARTON' => 6]],
+            ['Palet Plastik 120x100', 'kemasan', 'UNIT', false, false, 10, 450000, 600000, []],
+            ['Sarung Tangan Nitril M', 'farmasi', 'BOX', true, true, 40, 68000, 89000, ['KARTON' => 10]],
+            ['Masker Medis 3-Ply', 'farmasi', 'BOX', true, true, 50, 22000, 35000, ['KARTON' => 40]],
+            ['Disinfektan Cair 5L', 'farmasi', 'BOTOL', true, true, 30, 95000, 135000, ['KARTON' => 4]],
+            ['Alkohol 70% 1L', 'farmasi', 'BOTOL', true, true, 40, 28000, 39000, ['KARTON' => 12]],
+            ['Kasa Steril 16x16', 'farmasi', 'BOX', true, true, 30, 15500, 23000, ['KARTON' => 50]],
+        ];
+
+        foreach ($items as $n => [$name, $catKey, $baseCode, $batch, $expiry, $min, $cost, $sell, $derived]) {
+            if (Product::where('name', $name)->exists()) {
+                continue;
+            }
+            $baseUnit = $units[$baseCode];
+            $barcodes = [[
+                'unit_id' => $baseUnit->id,
+                'type' => BarcodeType::Ean13->value,
+                'barcode' => $products->withEanCheckDigit('899'.str_pad((string) (1000000 + $n * 7919), 9, '0', STR_PAD_LEFT)),
+            ]];
+            if (isset($derived['KARTON'])) {
+                $barcodes[] = ['unit_id' => $units['KARTON']->id, 'type' => BarcodeType::Code128->value, 'barcode' => 'INV-KRT-'.str_pad((string) ($n + 1), 4, '0', STR_PAD_LEFT)];
+            }
+            $supplier = $suppliers[$n % $suppliers->count()];
+
+            $products->save([
+                'name' => $name,
+                'category_id' => $categories[$catKey]->id,
+                'base_unit_id' => $baseUnit->id,
+                'track_batch' => $batch,
+                'track_expiry' => $expiry,
+                'min_stock' => $min,
+                'max_stock' => $min * 10,
+                'cost_price' => $cost,
+                'sell_price' => $sell,
+                'is_active' => $n !== 29,
+                'units' => collect($derived)->map(fn ($conv, $code) => ['unit_id' => $units[$code]->id, 'conversion' => $conv])->values()->all(),
+                'barcodes' => $barcodes,
+                'suppliers' => [['supplier_id' => $supplier->id, 'last_price' => $cost]],
+            ]);
+        }
+    }
+}

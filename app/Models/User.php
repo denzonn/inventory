@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -44,5 +45,58 @@ class User extends Authenticatable
             ->logOnly(['name', 'email', 'is_active'])
             ->logOnlyDirty()
             ->dontSubmitEmptyLogs();
+    }
+
+    public function branches(): BelongsToMany
+    {
+        return $this->belongsToMany(Branch::class);
+    }
+
+    public function warehouses(): BelongsToMany
+    {
+        return $this->belongsToMany(Warehouse::class, 'warehouse_user');
+    }
+
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole('super-admin');
+    }
+
+    /**
+     * Cabang yang boleh diakses: super-admin = semua, lainnya = cabang di branch_user.
+     *
+     * @return list<int>
+     */
+    public function accessibleBranchIds(): array
+    {
+        return $this->isSuperAdmin()
+            ? Branch::pluck('id')->all()
+            : $this->branches()->pluck('branches.id')->all();
+    }
+
+    /**
+     * Gudang yang boleh diakses: gudang di cabang yang boleh diakses; kalau user punya
+     * baris warehouse_user, dibatasi ke gudang-gudang itu saja.
+     *
+     * @return list<int>
+     */
+    public function accessibleWarehouseIds(): array
+    {
+        $query = Warehouse::whereIn('branch_id', $this->accessibleBranchIds());
+        if (! $this->isSuperAdmin() && $this->warehouses()->exists()) {
+            $query->whereIn('id', $this->warehouses()->pluck('warehouses.id'));
+        }
+
+        return $query->pluck('id')->all();
+    }
+
+    public function canAccessBranch(int $branchId): bool
+    {
+        return in_array($branchId, $this->accessibleBranchIds(), true);
+    }
+
+    public function canAccessWarehouse(int $warehouseId): bool
+    {
+        return in_array($warehouseId, $this->accessibleWarehouseIds(), true);
     }
 }

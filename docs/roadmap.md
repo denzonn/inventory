@@ -11,14 +11,14 @@ Urutan disusun berdasarkan dependensi: fondasi data & ledger stok dulu, dokumen 
 - [x] Penomoran dokumen otomatis (`DocumentNumberService`)
 
 ## Fase 1 — Master Data
-- [ ] Perusahaan & **Multi Cabang** (branch)
-- [ ] **Multi Gudang** per cabang + lokasi/rak (opsional per gudang)
-- [ ] User ↔ akses cabang/gudang
-- [ ] Kategori, satuan (UoM) + konversi satuan
-- [ ] Produk: SKU, **barcode**, flag `track_batch`, `track_expiry`, min/max stok
-- [ ] **Supplier**
-- [ ] Customer
-- [ ] Import master via Excel
+- [x] Perusahaan & **Multi Cabang** (branch)
+- [x] **Multi Gudang** per cabang + lokasi/rak (opsional per gudang)
+- [x] User ↔ akses cabang/gudang
+- [x] Kategori, satuan (UoM) + konversi satuan
+- [x] Produk: SKU, **barcode**, flag `track_batch`, `track_expiry`, min/max stok
+- [x] **Supplier**
+- [x] Customer
+- [x] Import master via Excel
 
 ## Fase 2 — Inti Stok (Ledger)
 - [ ] `StockService` + tabel `stock_movements` & `stock_balances`

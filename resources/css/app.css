@@ -6,7 +6,7 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 /* ms-14..ms-20 di desain = ukuran ikon (lihat bawah), bukan margin-inline-start Tailwind */
-@source not inline('ms-14 ms-16 ms-18 ms-20');
+@source not inline('ms-14 ms-16 ms-18 ms-20 ms-24');
 
 /* Design tokens dari desain Stitch (public/html/*.html, blok tailwind-config). Jangan diubah tanpa update desain. */
 @theme {
@@ -121,5 +121,13 @@
 .ms-16 { font-size: 16px; }
 .ms-18 { font-size: 18px; }
 .ms-20 { font-size: 20px; }
+.ms-24 { font-size: 24px; }
+/* Beberapa desain memakai icon-14..20 (= ms-14..20) */
+.icon-14 { font-size: 14px; }
+.icon-16 { font-size: 16px; }
+.icon-18 { font-size: 18px; }
+.icon-20 { font-size: 20px; }
 .shadow-subtle { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
 .shadow-dropdown { box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); }
+.shadow-drawer { box-shadow: -8px 0 24px rgba(15, 23, 42, 0.12); }
+.shadow-card { box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06); }
