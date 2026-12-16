@@ -157,16 +157,8 @@
                                     @can('produk.update')
                                         <a href="{{ route('products.edit', $product) }}" class="flex items-center gap-2 px-3 py-1.5 text-body-sm text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined ms-16 text-on-surface-variant" aria-hidden="true">edit</span><span>Edit</span></a>
                                     @endcan
-                                    @if (Route::has('stock-cards.index'))
-                                        <a href="{{ route('stock-cards.index', ['product_id' => $product->id]) }}" class="flex items-center gap-2 px-3 py-1.5 text-body-sm text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined ms-16 text-on-surface-variant" aria-hidden="true">list_alt</span><span>Lihat Kartu Stok</span></a>
-                                    @else
-                                        <span title="Segera hadir" class="flex items-center gap-2 px-3 py-1.5 text-body-sm text-outline cursor-not-allowed"><span class="material-symbols-outlined ms-16" aria-hidden="true">list_alt</span><span>Lihat Kartu Stok</span></span>
-                                    @endif
-                                    @if (Route::has('labels.index'))
-                                        <a href="{{ route('labels.index', ['products' => [$product->id]]) }}" class="flex items-center gap-2 px-3 py-1.5 text-body-sm text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined ms-16 text-on-surface-variant" aria-hidden="true">qr_code_2</span><span>Cetak Barcode</span></a>
-                                    @else
-                                        <span title="Segera hadir" class="flex items-center gap-2 px-3 py-1.5 text-body-sm text-outline cursor-not-allowed"><span class="material-symbols-outlined ms-16" aria-hidden="true">qr_code_2</span><span>Cetak Barcode</span></span>
-                                    @endif
+                                    <a href="{{ route('stock-cards.index', ['product_id' => $product->id]) }}" class="flex items-center gap-2 px-3 py-1.5 text-body-sm text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined ms-16 text-on-surface-variant" aria-hidden="true">list_alt</span><span>Lihat Kartu Stok</span></a>
+                                    <a href="{{ route('labels.index', ['products' => [$product->id]]) }}" class="flex items-center gap-2 px-3 py-1.5 text-body-sm text-on-surface hover:bg-surface-container-low"><span class="material-symbols-outlined ms-16 text-on-surface-variant" aria-hidden="true">qr_code_2</span><span>Cetak Barcode</span></a>
                                     @can('produk.update')
                                         <form method="POST" action="{{ route('products.toggle', $product) }}" data-confirm="{{ $product->is_active ? 'Nonaktifkan' : 'Aktifkan' }} produk {{ $product->name }}?">
                                             @csrf @method('PATCH')
