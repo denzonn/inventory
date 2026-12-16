@@ -1,0 +1,83 @@
+# Roadmap
+
+Urutan disusun berdasarkan dependensi: fondasi data & ledger stok dulu, dokumen transaksi setelahnya, mobile mulai saat API inti stabil. Centang `[x]` saat selesai.
+
+## Fase 0 — Setup
+- [x] Install Laravel 12, Sanctum, Tailwind CSS, Pest
+- [x] Auth web (login/logout, reset password)
+- [x] Role & permission (spatie/laravel-permission)
+- [x] Audit log (spatie/laravel-activitylog)
+- [x] Layout admin dasar + seeder data demo
+- [x] Penomoran dokumen otomatis (`DocumentNumberService`)
+
+## Fase 1 — Master Data
+- [ ] Perusahaan & **Multi Cabang** (branch)
+- [ ] **Multi Gudang** per cabang + lokasi/rak (opsional per gudang)
+- [ ] User ↔ akses cabang/gudang
+- [ ] Kategori, satuan (UoM) + konversi satuan
+- [ ] Produk: SKU, **barcode**, flag `track_batch`, `track_expiry`, min/max stok
+- [ ] **Supplier**
+- [ ] Customer
+- [ ] Import master via Excel
+
+## Fase 2 — Inti Stok (Ledger)
+- [ ] `StockService` + tabel `stock_movements` & `stock_balances`
+- [ ] **Stock masuk** (manual / penerimaan)
+- [ ] **Stock keluar** (manual / pengeluaran)
+- [ ] **Batch number** & **expired date** di setiap movement
+- [ ] Strategi pengeluaran FEFO (expired terdekat dulu), fallback FIFO
+- [ ] Kartu stok (riwayat per produk per gudang)
+- [ ] Feature test: concurrency, stok minus, batch
+
+## Fase 3 — Pergerakan Antar Gudang & Opname
+- [ ] **Transfer antar gudang** (termasuk antar cabang): draft → kirim (in-transit) → terima
+- [ ] Selisih terima transfer
+- [ ] **Stock opname**: buat sesi, freeze/snapshot, input hitung, selisih, posting adjustment
+- [ ] Generate & cetak label **barcode** produk
+- [ ] Generate & cetak label **QR code** (batch, lokasi rak, dokumen)
+
+## Fase 4 — Pembelian & Penjualan
+- [ ] **Purchase Order**: draft → approval → dikirim ke supplier → diterima sebagian/penuh → selesai
+- [ ] Goods Receipt (penerimaan barang dari PO, input batch/expired)
+- [ ] **Sales Order**: draft → approval → picking → dikirim → selesai
+- [ ] Delivery / surat jalan (stok keluar dari SO)
+- [ ] Reservasi stok saat SO di-approve
+- [ ] Cetak PDF dokumen (PO, surat jalan, transfer)
+
+## Fase 5 — Approval
+- [ ] **Approval** workflow generik (PO, SO, transfer, adjustment opname)
+- [ ] Aturan approval per cabang & per nominal (mis. PO > 10 jt butuh 2 level)
+- [ ] Notifikasi (in-app + email) untuk approver
+- [ ] Riwayat approval di setiap dokumen
+
+## Fase 6 — Dashboard & Laporan
+- [ ] **Dashboard**: total nilai stok, stok di bawah minimum, barang hampir expired, PO/SO pending, approval menunggu
+- [ ] **Laporan**: posisi stok, kartu stok, mutasi stok, stok per batch/expired, nilai persediaan, pembelian, penjualan, hasil opname, transfer
+- [ ] Filter per cabang/gudang/periode
+- [ ] Export Excel & PDF
+
+## Fase 7 — API & Aplikasi Mobile
+- [ ] API `/api/v1` (Sanctum token): auth, master lookup, stok, dokumen
+- [ ] Dokumentasi API (OpenAPI / Postman collection)
+- [ ] Setup project Flutter (Dart) di `mobile/`
+- [ ] Flutter app: login, pilih gudang aktif
+- [ ] Scan **barcode/QR** via kamera → info produk & stok
+- [ ] Penerimaan barang (GR dari PO)
+- [ ] Picking & pengiriman SO
+- [ ] Kirim/terima transfer
+- [ ] Stock opname via scan
+- [ ] Approval dari mobile + push notification (FCM)
+- [ ] Mode offline untuk opname (sinkron saat online)
+
+## Fase 8 — Hardening & Rilis
+- [ ] Backup otomatis database
+- [ ] Optimasi query laporan (index, cache)
+- [ ] Rate limit API, review keamanan
+- [ ] Deploy server production + build APK rilis
+
+## Backlog (nanti, jika dibutuhkan)
+- Retur pembelian & retur penjualan
+- Integrasi akuntansi
+- Multi currency
+- Harga beli rata-rata (moving average) vs FIFO costing
+- Aplikasi iOS

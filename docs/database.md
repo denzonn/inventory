@@ -1,0 +1,76 @@
+# Skema Database (Inti)
+
+Semua tabel punya `id`, `created_at`, `updated_at`. Tabel dokumen juga punya `created_by`, `updated_by`. Kolom qty `decimal(18,4)`, uang `decimal(18,2)`.
+
+## Organisasi & Akses
+| Tabel | Kolom penting |
+|---|---|
+| branches | code (unik), name, address, is_active |
+| warehouses | branch_id, code, name, allow_negative_stock, use_locations, is_active |
+| locations | warehouse_id, code (rak/bin), name |
+| users | name, email, password, is_active, last_login_at |
+| branch_user | user_id, branch_id |
+| warehouse_user | user_id, warehouse_id |
+| roles / permissions | dari spatie/laravel-permission |
+
+## Master
+| Tabel | Kolom penting |
+|---|---|
+| categories | parent_id, name |
+| units | code (PCS, BOX), name |
+| products | sku (unik), name, category_id, base_unit_id, track_batch, track_expiry, min_stock, max_stock, cost_price, sell_price, is_active |
+| product_units | product_id, unit_id, conversion (ke base unit) |
+| product_barcodes | product_id, unit_id, barcode (unik), type |
+| suppliers | code, name, phone, email, address, tax_number, payment_term_days, is_active |
+| customers | code, name, phone, email, address, is_active |
+
+## Stok
+| Tabel | Kolom penting |
+|---|---|
+| batches | product_id, batch_no, expired_at, supplier_id (nullable) — unik (product_id, batch_no) |
+| stock_balances | warehouse_id, product_id, batch_id (nullable), location_id (nullable), qty_on_hand, qty_reserved — unik per kombinasi |
+| stock_movements | warehouse_id, product_id, batch_id, location_id, qty (+/-), unit_cost, type (enum), reference_type, reference_id, balance_after, user_id, moved_at — **immutable** |
+
+`type` movement: `opening`, `purchase_receipt`, `sales_delivery`, `transfer_out`, `transfer_in`, `adjustment_in`, `adjustment_out`, `opname`, `write_off`.
+
+## Dokumen
+Pola sama untuk semua dokumen: header + items.
+
+| Tabel | Kolom penting |
+|---|---|
+| purchase_orders | number, branch_id, warehouse_id, supplier_id, order_date, expected_date, status, total, notes |
+| purchase_order_items | purchase_order_id, product_id, unit_id, qty, qty_received, price, subtotal |
+| goods_receipts | number, purchase_order_id, warehouse_id, received_at, status |
+| goods_receipt_items | goods_receipt_id, po_item_id, product_id, batch_no, expired_at, qty |
+| sales_orders | number, branch_id, warehouse_id, customer_id, order_date, status, total |
+| sales_order_items | sales_order_id, product_id, unit_id, qty, qty_delivered, price, subtotal |
+| deliveries | number, sales_order_id, warehouse_id, delivered_at, status |
+| delivery_items | delivery_id, so_item_id, product_id, batch_id, qty |
+| transfers | number, from_warehouse_id, to_warehouse_id, status, sent_at, received_at |
+| transfer_items | transfer_id, product_id, batch_id, qty_sent, qty_received, notes |
+| stock_adjustments | number, warehouse_id, reason, status |
+| stock_adjustment_items | stock_adjustment_id, product_id, batch_id, qty (+/-) |
+| stock_opnames | number, warehouse_id, status, snapshot_at, freeze, posted_at |
+| stock_opname_items | stock_opname_id, product_id, batch_id, location_id, qty_system, qty_counted, qty_diff, counted_by |
+| document_sequences | prefix, branch_code, year, month, last_number — unik (prefix, branch_code, year, month), reset bulanan |
+
+## Approval
+| Tabel | Kolom penting |
+|---|---|
+| approval_rules | document_type, branch_id (nullable = semua), min_amount, max_amount |
+| approval_rule_steps | approval_rule_id, level, role_id / user_id |
+| approvals | approvable_type, approvable_id, level, approver_id, status (pending/approved/rejected), notes, decided_at |
+
+## Lain-lain
+| Tabel | Kolom penting |
+|---|---|
+| activity_log | dari spatie/laravel-activitylog |
+| notifications | bawaan Laravel |
+| settings | key, value (mis. expiry_alert_days) |
+| personal_access_tokens | bawaan Sanctum (mobile) |
+
+## Index Penting
+- `stock_movements (warehouse_id, product_id, moved_at)` — kartu stok
+- `stock_balances (warehouse_id, product_id, batch_id, location_id)` unik
+- `batches (expired_at)` — alert expired
+- `{dokumen} (branch_id, status, created_at)` — listing & dashboard
