@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\Unit;
+use App\Services\BranchContext;
 use App\Services\ProductService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -16,11 +17,11 @@ class ProductController extends Controller
 {
     public function __construct(private ProductService $products) {}
 
-    public function index(Request $request)
+    public function index(Request $request, BranchContext $context)
     {
         $products = Product::query()
             ->with(['category', 'baseUnit', 'barcodes' => fn ($q) => $q->orderBy('id')])
-            // Fase 2: ->withSum(['stockBalances' => scope gudang konteks], 'qty_on_hand') untuk kolom Stok.
+            ->withSum(['stockBalances' => fn ($q) => $q->whereIn('warehouse_id', $context->warehouseIds())], 'qty_on_hand')
             ->when($request->search, fn ($q, $s) => $q->where(fn ($q) => $q->where('name', 'like', "%$s%")
                 ->orWhere('sku', 'like', "%$s%")
                 ->orWhereHas('barcodes', fn ($q) => $q->where('barcode', $s))))

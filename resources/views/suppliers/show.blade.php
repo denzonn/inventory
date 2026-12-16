@@ -127,7 +127,7 @@
             </table>
         </div>
 
-        {{-- Fase 4: batch yang diterima dari supplier (batches.supplier_id) --}}
+        {{-- Batch dari supplier ini (batches.supplier_id); Fase 4 mengisinya lewat Penerimaan PO. --}}
         <div id="panel-batch" role="tabpanel" aria-labelledby="tab-batch" hidden class="tab-panel overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
@@ -140,7 +140,17 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-outline-variant">
-                    <x-empty-row colspan="5">Belum ada batch yang diterima dari supplier ini.</x-empty-row>
+                    @forelse ($batches as $batch)
+                        <tr class="hover:bg-surface-container-low">
+                            <td class="px-6 py-3.5 font-mono text-mono-sm text-primary">{{ $batch->batch_no }}</td>
+                            <td class="px-6 py-3.5 font-label text-label-md text-on-surface">{{ $batch->product->name }}</td>
+                            <td class="px-6 py-3.5 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">{{ $batch->expired_at?->translatedFormat('d M Y') ?? '—' }}</td>
+                            <td class="px-6 py-3.5 font-body text-body-sm text-on-surface-variant tabular-nums whitespace-nowrap">{{ $batch->received_at ? \Illuminate\Support\Carbon::parse($batch->received_at)->translatedFormat('d M Y') : '—' }}</td>
+                            <td class="px-6 py-3.5 font-label text-label-md text-on-surface text-right tabular-nums whitespace-nowrap">{{ qty($batch->received_qty) }} {{ $batch->product->baseUnit->code }}</td>
+                        </tr>
+                    @empty
+                        <x-empty-row colspan="5">Belum ada batch yang diterima dari supplier ini.</x-empty-row>
+                    @endforelse
                 </tbody>
             </table>
         </div>

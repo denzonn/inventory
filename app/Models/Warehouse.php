@@ -44,4 +44,9 @@ class Warehouse extends Model
     {
         return $this->belongsToMany(User::class, 'warehouse_user');
     }
+
+    public function stockBalances(): HasMany
+    {
+        return $this->hasMany(StockBalance::class);
+    }
 }

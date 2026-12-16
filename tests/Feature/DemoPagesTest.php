@@ -1,12 +1,16 @@
 <?php
 
+use App\Models\Batch;
 use App\Models\Product;
+use App\Models\StockAdjustment;
+use App\Models\StockBalance;
+use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Models\Warehouse;
 use Database\Seeders\DatabaseSeeder;
 
-it('renders every master page with the demo data', function (string $email) {
+it('renders every master and stock page with the demo data', function (string $email) {
     $this->seed(DatabaseSeeder::class);
     $user = User::firstWhere('email', $email);
     $this->actingAs($user);
@@ -30,6 +34,17 @@ it('renders every master page with the demo data', function (string $email) {
     if ($user->can('produk.update')) {
         $pages['/products/'.Product::value('id').'/edit'] = 'Simpan';
     }
+    if ($user->can('stok.view')) {
+        $in = StockAdjustment::accessible($user)->where('direction', 'in')->first();
+        $pages += [
+            '/stocks' => 'Total Nilai',
+            '/stock-cards' => 'Saldo Awal',
+            '/stock-ins' => $in->number,
+            '/stock-ins/'.$in->id => 'Stok Awal',
+            '/stock-outs' => 'Stok Keluar',
+            '/stock-outs/'.StockAdjustment::accessible($user)->where('direction', 'out')->value('id') => 'Stok Keluar',
+        ];
+    }
     if ($user->can('pengaturan.view')) {
         $pages['/users'] = 'Pengguna';
         $pages['/users?tab=role'] = 'Master Data';
@@ -39,3 +54,21 @@ it('renders every master page with the demo data', function (string $email) {
         $this->get($url)->assertOk()->assertSee($text);
     }
 })->with(['super-admin@inventra.test', 'manager-cabang@inventra.test', 'staff-gudang@inventra.test']);
+
+it('seeds demo stock through the ledger with expiring, expired and low-stock data', function () {
+    $this->seed(DatabaseSeeder::class);
+
+    expect(StockMovement::count())->toBeGreaterThan(50)
+        ->and(Batch::whereDate('expired_at', '<', today())->exists())->toBeTrue()
+        ->and(Batch::whereBetween('expired_at', [today(), today()->addDays(30)])->exists())->toBeTrue()
+        ->and(StockAdjustment::where('status', 'draft')->exists())->toBeTrue();
+
+    // Saldo = jumlah ledger untuk setiap baris saldo.
+    $ledger = StockMovement::selectRaw('warehouse_id, product_id, sum(qty) as total')->groupBy('warehouse_id', 'product_id')->get();
+    foreach ($ledger as $row) {
+        expect((float) StockBalance::where('warehouse_id', $row->warehouse_id)->where('product_id', $row->product_id)->sum('qty_on_hand'))->toBe((float) $row->total);
+    }
+    $low = StockBalance::join('products', 'products.id', '=', 'product_id')->groupBy('warehouse_id', 'product_id', 'products.min_stock')
+        ->havingRaw('sum(qty_on_hand) < products.min_stock')->select('warehouse_id', 'product_id')->get();
+    expect($low)->not->toBeEmpty();
+});

@@ -30,7 +30,7 @@ class RolePermissionSeeder extends Seeder
         'admin-gudang' => [
             'master' => ['view'],
             'produk' => ['view'],
-            'stok' => self::CRU,
+            'stok' => [...self::CRU, 'export'],
             'transfer' => self::CRU,
             'opname' => self::CRU,
             'laporan' => ['view'],

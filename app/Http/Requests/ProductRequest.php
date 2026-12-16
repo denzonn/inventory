@@ -10,21 +10,15 @@ use Illuminate\Validation\Validator;
 
 class ProductRequest extends FormRequest
 {
-    /** "14.500" / "14.500,50" (format Indonesia) -> "14500" / "14500.50" */
-    private static function number(mixed $value): mixed
-    {
-        return is_string($value) && $value !== '' ? str_replace(['.', ','], ['', '.'], $value) : $value;
-    }
-
     protected function prepareForValidation(): void
     {
         $this->merge([
             'sku' => $this->sku ? strtoupper(trim($this->sku)) : null,
-            'cost_price' => self::number($this->cost_price),
-            'sell_price' => self::number($this->sell_price),
+            'cost_price' => input_number($this->cost_price),
+            'sell_price' => input_number($this->sell_price),
             'units' => array_values($this->input('units', [])),
             'barcodes' => array_values(array_map(fn ($b) => ['barcode' => trim((string) ($b['barcode'] ?? ''))] + $b, $this->input('barcodes', []))),
-            'suppliers' => array_values(array_map(fn ($s) => ['last_price' => self::number($s['last_price'] ?? null)] + $s, $this->input('suppliers', []))),
+            'suppliers' => array_values(array_map(fn ($s) => ['last_price' => input_number($s['last_price'] ?? null)] + $s, $this->input('suppliers', []))),
         ]);
     }
 

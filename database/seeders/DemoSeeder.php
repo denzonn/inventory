@@ -3,18 +3,22 @@
 namespace Database\Seeders;
 
 use App\Enums\BarcodeType;
+use App\Enums\StockDirection;
+use App\Models\Batch;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\ProductService;
+use App\Services\StockAdjustmentService;
 use Illuminate\Database\Seeder;
 
-/** Data demo: cabang, gudang + rak, kategori, satuan, ~30 produk, supplier, customer, akses user demo. */
+/** Data demo: cabang, gudang + rak, kategori, satuan, ~30 produk, supplier, customer, akses user demo, stok awal & mutasi. */
 class DemoSeeder extends Seeder
 {
     public function run(ProductService $products): void
@@ -170,5 +174,70 @@ class DemoSeeder extends Seeder
                 'suppliers' => [['supplier_id' => $supplier->id, 'last_price' => $cost]],
             ]);
         }
+
+        $this->seedStock(app(StockAdjustmentService::class));
+    }
+
+    /**
+     * Stok demo lewat dokumen Stok Masuk/Keluar (=> StockService): 2 batch per produk berbatch, sebagian
+     * expired / expired <= 30 hari, sebagian produk di bawah stok minimum, plus 1 draft.
+     */
+    private function seedStock(StockAdjustmentService $documents): void
+    {
+        if (StockMovement::exists()) {
+            return;
+        }
+        auth()->setUser(User::firstWhere('email', 'admin-gudang@inventra.test'));
+        $products = Product::with('suppliers')->where('is_active', true)->orderBy('id')->get();
+        $date = today()->subDays(40)->toDateString();
+
+        foreach (['GDG-JKT-01', 'GDG-JKT-02', 'GDG-BDG-01', 'GDG-SBY-01'] as $w => $code) {
+            $warehouse = Warehouse::with('locations')->firstWhere('code', $code);
+            $locations = $warehouse->locations->pluck('id');
+            $items = [];
+            foreach ($products as $n => $product) {
+                $total = ($n + $w) % 5 === 0 ? floor($product->min_stock / 2) : $product->min_stock * (2 + ($n % 3));
+                $item = ['product_id' => $product->id, 'unit_id' => $product->base_unit_id, 'unit_cost' => $product->cost_price, 'location_id' => $locations[$n % 2] ?? null];
+                if (! $product->tracksBatch()) {
+                    $items[] = $item + ['qty' => $total];
+
+                    continue;
+                }
+                $nearDays = match (true) {
+                    $n % 7 === 3 => -10,          // sudah expired
+                    $n % 4 === 0 => 5 + $n % 25,  // expired <= 30 hari
+                    default => 120 + $n * 3,
+                };
+                foreach ([['A', $nearDays, ceil($total * 0.4)], ['B', 365 + $n * 5, $total - ceil($total * 0.4)]] as [$suffix, $days, $qty]) {
+                    $items[] = $item + [
+                        'qty' => $qty,
+                        'batch_no' => $product->track_batch ? sprintf('BTH-%s-%02d%s', today()->subDays(40)->format('ym'), $n + 1, $suffix) : null,
+                        'expired_at' => $product->track_expiry ? today()->addDays($days)->toDateString() : null,
+                        'location_id' => $locations[$suffix === 'A' ? 0 : 1] ?? null,
+                    ];
+                }
+            }
+            $documents->post($documents->save(StockDirection::In, ['warehouse_id' => $warehouse->id, 'date' => $date, 'reason' => 'opening', 'notes' => 'Saldo awal implementasi sistem', 'items' => $items]));
+        }
+
+        $jkt = Warehouse::firstWhere('code', 'GDG-JKT-01')->id;
+        $pick = fn (array $names) => $products->whereIn('name', $names)->values();
+        $documents->post($documents->save(StockDirection::In, [
+            'warehouse_id' => $jkt, 'date' => today()->subDays(6)->toDateString(), 'reason' => 'customer_return', 'notes' => 'Retur kondisi baik dari Toko Sinar Jaya',
+            'items' => $pick(['Kertas HVS A4 70gsm', 'Lakban Bening 48mm'])->map(fn ($p) => ['product_id' => $p->id, 'unit_id' => $p->base_unit_id, 'qty' => 5, 'unit_cost' => $p->cost_price])->all(),
+        ]));
+        $documents->post($documents->save(StockDirection::Out, [
+            'warehouse_id' => $jkt, 'date' => today()->subDays(3)->toDateString(), 'reason' => 'damaged', 'notes' => 'Kemasan rusak terkena rembesan air di Zona B',
+            'items' => $pick(['Karton Box 40x30x30 cm', 'Wafer Stik Coklat 300g'])->map(fn ($p) => ['product_id' => $p->id, 'unit_id' => $p->base_unit_id, 'qty' => 4])->all(),
+        ]));
+        $documents->save(StockDirection::Out, [
+            'warehouse_id' => $jkt, 'date' => today()->toDateString(), 'reason' => 'internal_use', 'notes' => 'Pemakaian operasional kantor',
+            'items' => $pick(['Pulpen Gel Hitam 0.5mm'])->map(fn ($p) => ['product_id' => $p->id, 'unit_id' => $p->base_unit_id, 'qty' => 12])->all(),
+        ]);
+
+        // Asal supplier batch (Fase 4 mengisinya otomatis dari Penerimaan PO).
+        Batch::with('product.suppliers')->whereNull('supplier_id')->get()
+            ->each(fn (Batch $b) => $b->update(['supplier_id' => $b->product->suppliers->first()?->id]));
+        auth()->forgetUser();
     }
 }

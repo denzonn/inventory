@@ -56,4 +56,20 @@ class Product extends Model
     {
         return $this->belongsToMany(Supplier::class)->withPivot('last_price', 'last_purchased_at')->withTimestamps();
     }
+
+    public function stockBalances(): HasMany
+    {
+        return $this->hasMany(StockBalance::class);
+    }
+
+    public function batches(): HasMany
+    {
+        return $this->hasMany(Batch::class);
+    }
+
+    /** Stok produk ini wajib per batch (track_batch, atau track_expiry: expired dibawa oleh batch). */
+    public function tracksBatch(): bool
+    {
+        return $this->track_batch || $this->track_expiry;
+    }
 }

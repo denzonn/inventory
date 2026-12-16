@@ -57,14 +57,13 @@
                 </div>
 
                 <div class="grid grid-cols-3 gap-2 py-2.5 border-y border-outline-variant">
-                    {{-- Fase 2: Total SKU & Nilai Stok dari stock_balances --}}
                     <div class="flex flex-col">
                         <span class="font-label text-label-sm text-muted">Total SKU</span>
-                        <span class="font-label text-label-lg text-on-surface tabular-nums">0</span>
+                        <span class="font-label text-label-lg text-on-surface tabular-nums">{{ number_format($stockStats[$warehouse->id]->skus ?? 0, 0, ',', '.') }}</span>
                     </div>
                     <div class="flex flex-col">
                         <span class="font-label text-label-sm text-muted">Nilai Stok</span>
-                        <span class="font-label text-label-lg text-on-surface tabular-nums">Rp 0</span>
+                        <span class="font-label text-label-lg text-on-surface tabular-nums">{{ rupiah($stockStats[$warehouse->id]->value ?? 0) }}</span>
                     </div>
                     <div class="flex flex-col">
                         <span class="font-label text-label-sm text-muted">Lokasi Rak</span>
@@ -165,8 +164,7 @@
                                 <tr class="hover:bg-surface-container-low">
                                     <td class="px-5 py-2.5 font-mono text-mono-sm text-primary">{{ $loc->code }}</td>
                                     <td class="px-5 py-2.5 font-body text-body-sm text-on-surface">{{ $loc->name }}</td>
-                                    {{-- Fase 2: jumlah item dari stock_balances per location_id --}}
-                                    <td class="px-5 py-2.5 font-label text-label-md text-on-surface text-right tabular-nums">0</td>
+                                    <td class="px-5 py-2.5 font-label text-label-md text-on-surface text-right tabular-nums">{{ $loc->items_count }}</td>
                                     <td class="px-5 py-2.5 text-center">
                                         <button type="button" disabled title="Segera hadir (Fase 3)" aria-label="Cetak QR lokasi {{ $loc->code }}" class="inline-flex items-center justify-center p-1.5 rounded bg-surface-container-low border border-outline-variant text-on-surface opacity-60 cursor-not-allowed">
                                             <span class="material-symbols-outlined ms-16" aria-hidden="true">qr_code_2</span>

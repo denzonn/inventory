@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\WarehouseRequest;
 use App\Models\Branch;
+use App\Models\StockBalance;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Services\BranchContext;
@@ -24,7 +25,7 @@ class WarehouseController extends Controller
         $selected = $request->filled('warehouse')
             ? Warehouse::accessible()->findOrFail($request->integer('warehouse'))
             : $warehouses->first();
-        $selected?->load(['branch', 'manager', 'locations']);
+        $selected?->load(['branch', 'manager', 'locations' => fn ($q) => $q->withCount(['stockBalances as items_count' => fn ($q) => $q->where('qty_on_hand', '>', 0)])]);
 
         $editing = $request->filled('edit') ? Warehouse::accessible()->findOrFail($request->integer('edit')) : null;
         $location = $selected && $request->filled('location') && $request->location !== 'new'
@@ -33,6 +34,10 @@ class WarehouseController extends Controller
 
         return view('warehouses.index', [
             'warehouses' => $warehouses,
+            'stockStats' => StockBalance::join('products', 'products.id', '=', 'stock_balances.product_id')
+                ->whereIn('warehouse_id', $warehouses->pluck('id'))->where('qty_on_hand', '>', 0)->groupBy('warehouse_id')
+                ->selectRaw('warehouse_id, count(distinct product_id) as skus, sum(qty_on_hand * products.cost_price) as value')
+                ->get()->keyBy('warehouse_id'),
             'branches' => Branch::accessible()->orderBy('name')->get(),
             'branchId' => $branchId,
             'selected' => $selected,

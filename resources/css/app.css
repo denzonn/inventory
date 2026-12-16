@@ -5,6 +5,7 @@
 @source '../../storage/framework/views/*.php';
 @source '../**/*.blade.php';
 @source '../**/*.js';
+@source '../../app/Enums/*.php';
 /* ms-14..ms-20 di desain = ukuran ikon (lihat bawah), bukan margin-inline-start Tailwind */
 @source not inline('ms-14 ms-16 ms-18 ms-20 ms-24');
 

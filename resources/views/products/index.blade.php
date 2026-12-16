@@ -102,7 +102,7 @@
                 <tbody class="divide-y divide-outline-variant">
                     @forelse ($products as $product)
                         @php
-                            // Fase 2: isi dari withSum stock_balances (lihat ProductController::index).
+                            // Total on hand di gudang konteks header (ProductController::index withSum).
                             $stock = (float) ($product->stock_balances_sum_qty_on_hand ?? 0);
                             $low = $product->is_active && (float) $product->min_stock > 0 && $stock < (float) $product->min_stock;
                             $dim = ! $product->is_active;

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\SupplierRequest;
+use App\Models\Batch;
 use App\Models\Supplier;
 use Illuminate\Http\Request;
 
@@ -30,7 +31,13 @@ class SupplierController extends Controller
     {
         $supplier->load(['products' => fn ($q) => $q->with('baseUnit')->orderBy('name')]);
 
-        return view('suppliers.show', ['supplier' => $supplier]);
+        $warehouseIds = auth()->user()->accessibleWarehouseIds();
+        $batches = Batch::where('supplier_id', $supplier->id)->with('product.baseUnit')
+            ->withSum(['movements as received_qty' => fn ($q) => $q->where('qty', '>', 0)->whereIn('warehouse_id', $warehouseIds)], 'qty')
+            ->withMin(['movements as received_at' => fn ($q) => $q->where('qty', '>', 0)->whereIn('warehouse_id', $warehouseIds)], 'moved_at')
+            ->latest('id')->limit(50)->get();
+
+        return view('suppliers.show', ['supplier' => $supplier, 'batches' => $batches]);
     }
 
     public function store(SupplierRequest $request)

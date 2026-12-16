@@ -28,7 +28,9 @@ class LocationController extends Controller
     public function destroy(Request $request, Warehouse $warehouse, Location $location)
     {
         $this->authorizeWarehouse($request, $warehouse);
-        // Fase 2: tolak hapus jika lokasi masih punya stok (stock_balances.location_id).
+        if ($location->stockBalances()->exists()) {
+            return $this->back($warehouse, "Lokasi {$location->code} sudah dipakai di stok dan tidak bisa dihapus.");
+        }
         $location->delete();
 
         return $this->back($warehouse, 'Lokasi rak berhasil dihapus.');

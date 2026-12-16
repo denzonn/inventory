@@ -29,10 +29,16 @@ Semua tabel punya `id`, `created_at`, `updated_at`. Tabel dokumen juga punya `cr
 | Tabel | Kolom penting |
 |---|---|
 | batches | product_id, batch_no, expired_at, supplier_id (nullable) — unik (product_id, batch_no) |
-| stock_balances | warehouse_id, product_id, batch_id (nullable), location_id (nullable), qty_on_hand, qty_reserved — unik per kombinasi |
-| stock_movements | warehouse_id, product_id, batch_id, location_id, qty (+/-), unit_cost, type (enum), reference_type, reference_id, balance_after, user_id, moved_at — **immutable** |
+| stock_balances | warehouse_id, product_id, batch_id (nullable), location_id (nullable), dimension_key (unik, `{gudang}:{produk}:{batch atau 0}:{lokasi atau 0}`), qty_on_hand, qty_reserved |
+| stock_movements | warehouse_id, product_id, batch_id, location_id, qty (+/-), unit_cost (per satuan dasar), type (enum), reference_type, reference_id, balance_after, notes, user_id, moved_at — **immutable** |
 
-`type` movement: `opening`, `purchase_receipt`, `sales_delivery`, `transfer_out`, `transfer_in`, `adjustment_in`, `adjustment_out`, `opname`, `write_off`.
+`type` movement (`App\Enums\MovementType`): `opening`, `purchase_receipt`, `sales_delivery`, `transfer_out`, `transfer_in`, `adjustment_in`, `adjustment_out`, `opname`, `write_off`.
+
+- Semua qty stok dalam **satuan dasar** produk. Dokumen boleh pakai satuan turunan (item menyimpan `unit_id` + `conversion`).
+- `dimension_key` ada karena index unik MySQL menganggap NULL selalu berbeda; kunci ini menjamin satu baris saldo per kombinasi (dibuat via `insertOrIgnore`).
+- `balance_after` = total on hand produk di gudang itu (semua batch/lokasi) setelah movement.
+- Produk `track_expiry` tanpa `track_batch` tetap disimpan per batch; nomor batch otomatis `EXP-YYYYMMDD`.
+- Nilai stok di Posisi Stok = qty × `products.cost_price` (belum rata-rata tertimbang).
 
 ## Dokumen
 Pola sama untuk semua dokumen: header + items.
@@ -49,11 +55,13 @@ Pola sama untuk semua dokumen: header + items.
 | delivery_items | delivery_id, so_item_id, product_id, batch_id, qty |
 | transfers | number, from_warehouse_id, to_warehouse_id, status, sent_at, received_at |
 | transfer_items | transfer_id, product_id, batch_id, qty_sent, qty_received, notes |
-| stock_adjustments | number, warehouse_id, reason, status |
-| stock_adjustment_items | stock_adjustment_id, product_id, batch_id, qty (+/-) |
+| stock_adjustments | number (SM/… atau SK/…), direction (`in` = Stok Masuk, `out` = Stok Keluar), warehouse_id, date, reason (`App\Enums\StockReason`), status (`App\Enums\DocumentStatus`), notes, photo_path (bukti stok keluar), posted_at, posted_by |
+| stock_adjustment_items | stock_adjustment_id, product_id, unit_id, conversion, qty (positif, dalam unit_id), unit_cost (masuk), batch_id (keluar: dipilih / null = FEFO; masuk: terisi saat posting), batch_no + expired_at (masuk), location_id |
 | stock_opnames | number, warehouse_id, status, snapshot_at, freeze, posted_at |
 | stock_opname_items | stock_opname_id, product_id, batch_id, location_id, qty_system, qty_counted, qty_diff, counted_by |
 | document_sequences | prefix, branch_code, year, month, last_number — unik (prefix, branch_code, year, month), reset bulanan |
+
+Stok Masuk & Stok Keluar manual memakai **satu tabel** `stock_adjustments` dengan kolom `direction` (header & alur sama, beda hanya kolom item yang dipakai). Status: `draft → posted` / `cancelled`; Fase 5 menyisipkan `pending_approval → approved` sebelum `posted`.
 
 ## Approval
 | Tabel | Kolom penting |
@@ -72,6 +80,6 @@ Pola sama untuk semua dokumen: header + items.
 
 ## Index Penting
 - `stock_movements (warehouse_id, product_id, moved_at)` — kartu stok
-- `stock_balances (warehouse_id, product_id, batch_id, location_id)` unik
+- `stock_balances.dimension_key` unik + index `(warehouse_id, product_id, batch_id, location_id)`
 - `batches (expired_at)` — alert expired
 - `{dokumen} (branch_id, status, created_at)` — listing & dashboard

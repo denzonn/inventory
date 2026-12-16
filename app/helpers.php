@@ -20,3 +20,11 @@ if (! function_exists('qty')) {
         return rtrim(rtrim(number_format($value, 4, ',', '.'), '0'), ',');
     }
 }
+
+if (! function_exists('input_number')) {
+    /** Angka input format Indonesia -> desimal: "14.500" => "14500", "14.500,50" => "14500.50". Selain string dikembalikan apa adanya. */
+    function input_number(mixed $value): mixed
+    {
+        return is_string($value) && $value !== '' ? str_replace(['.', ','], ['', '.'], $value) : $value;
+    }
+}

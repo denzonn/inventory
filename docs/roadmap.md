@@ -21,13 +21,13 @@ Urutan disusun berdasarkan dependensi: fondasi data & ledger stok dulu, dokumen 
 - [x] Import master via Excel
 
 ## Fase 2 — Inti Stok (Ledger)
-- [ ] `StockService` + tabel `stock_movements` & `stock_balances`
-- [ ] **Stock masuk** (manual / penerimaan)
-- [ ] **Stock keluar** (manual / pengeluaran)
-- [ ] **Batch number** & **expired date** di setiap movement
-- [ ] Strategi pengeluaran FEFO (expired terdekat dulu), fallback FIFO
-- [ ] Kartu stok (riwayat per produk per gudang)
-- [ ] Feature test: concurrency, stok minus, batch
+- [x] `StockService` + tabel `stock_movements` & `stock_balances`
+- [x] **Stock masuk** (manual / penerimaan)
+- [x] **Stock keluar** (manual / pengeluaran)
+- [x] **Batch number** & **expired date** di setiap movement
+- [x] Strategi pengeluaran FEFO (expired terdekat dulu), fallback FIFO
+- [x] Kartu stok (riwayat per produk per gudang)
+- [x] Feature test: concurrency, stok minus, batch
 
 ## Fase 3 — Pergerakan Antar Gudang & Opname
 - [ ] **Transfer antar gudang** (termasuk antar cabang): draft → kirim (in-transit) → terima

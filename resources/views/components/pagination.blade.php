@@ -2,6 +2,7 @@
     Footer pagination tabel.
     variant "full"    : "Menampilkan 1–6 dari 12 {label}" + Sebelumnya/angka/Berikutnya (inventra_master_cabang / _produk)
     variant "compact" : "Halaman 1 dari 1" + panah (inventra_master_supplier / _customer)
+    variant "arrows"  : "Menampilkan 1–7 dari 32 {label}" + panah & angka (inventra_purchase_order / _posisi_stok)
 --}}
 @props(['paginator', 'label' => 'data', 'variant' => 'full'])
 @php
@@ -9,9 +10,15 @@
     $start = max(1, $paginator->currentPage() - 2);
     $end = min($paginator->lastPage(), $start + 4);
 @endphp
-@if ($variant === 'compact')
+@if ($variant === 'compact' || $variant === 'arrows')
     <div class="px-5 py-3 border-t border-outline-variant flex items-center justify-between gap-4">
-        <span class="font-body text-body-sm text-muted tabular-nums">Halaman {{ $paginator->currentPage() }} dari {{ $paginator->lastPage() }}</span>
+        <span class="font-body text-body-sm text-muted tabular-nums">
+            @if ($variant === 'arrows')
+                Menampilkan {{ $paginator->firstItem() ?? 0 }}–{{ $paginator->lastItem() ?? 0 }} dari {{ number_format($paginator->total(), 0, ',', '.') }} {{ $label }}
+            @else
+                Halaman {{ $paginator->currentPage() }} dari {{ $paginator->lastPage() }}
+            @endif
+        </span>
         <div class="inline-flex items-center gap-1">
             @foreach ([['chevron_left', $paginator->previousPageUrl(), 'Halaman sebelumnya'], null, ['chevron_right', $paginator->nextPageUrl(), 'Halaman berikutnya']] as $item)
                 @if ($item === null)

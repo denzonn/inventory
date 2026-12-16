@@ -10,6 +10,9 @@ use App\Http\Controllers\LocationController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProductTransferController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\StockAdjustmentController;
+use App\Http\Controllers\StockCardController;
+use App\Http\Controllers\StockController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\UserController;
@@ -77,6 +80,33 @@ Route::middleware('auth')->group(function () {
         Route::put('products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::patch('products/{product}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');
     });
+
+    // Stok (permission stok.*): posisi, kartu stok, Stok Masuk (stock-ins) & Stok Keluar (stock-outs) manual
+    Route::middleware('can:stok.view')->group(function () {
+        Route::get('stocks', [StockController::class, 'index'])->name('stocks.index');
+        Route::get('stocks/products', [StockController::class, 'products'])->name('stocks.products');
+        Route::get('stock-cards', [StockCardController::class, 'index'])->name('stock-cards.index');
+    });
+    Route::middleware('can:stok.export')->group(function () {
+        Route::get('stocks/export/{format}', [StockController::class, 'export'])->whereIn('format', ['xlsx', 'pdf'])->name('stocks.export');
+        Route::get('stock-cards/export', [StockCardController::class, 'export'])->name('stock-cards.export');
+    });
+    foreach (['stock-ins', 'stock-outs'] as $prefix) {
+        Route::controller(StockAdjustmentController::class)->prefix($prefix)->name("$prefix.")->group(function () {
+            Route::get('/', 'index')->middleware('can:stok.view')->name('index');
+            Route::middleware('can:stok.create')->group(function () {
+                Route::get('create', 'create')->name('create');
+                Route::get('row', 'row')->name('row');
+                Route::post('/', 'store')->name('store');
+                Route::put('{stockAdjustment}', 'update')->name('update');
+            });
+            Route::get('{stockAdjustment}', 'show')->middleware('can:stok.view')->name('show');
+            Route::middleware('can:stok.update')->group(function () {
+                Route::post('{stockAdjustment}/post', 'post')->name('post');
+                Route::post('{stockAdjustment}/cancel', 'cancel')->name('cancel');
+            });
+        });
+    }
 
     // Pengguna & role (permission pengaturan.*)
     Route::get('users', [UserController::class, 'index'])->middleware('can:pengaturan.view')->name('users.index');

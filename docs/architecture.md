@@ -67,15 +67,25 @@ Permission spatie `{modul}.{aksi}` — modul di `App\Enums\PermissionModule` (ma
 
 ## Alur Perubahan Stok
 
-```php
-// Semua dokumen (GR, delivery, transfer, opname) memanggil ini
-StockService::move(
-    warehouseId, productId, batchId, qty /* +/- */,
-    type /* enum MovementType */, reference /* model dokumen */
-);
-```
+**Hanya `App\Services\StockService` yang mengubah stok.** Qty dalam satuan dasar (string desimal, bcmath). Setiap perubahan `qty_on_hand`:
+`DB::transaction` → `lockForUpdate` semua baris `stock_balances` (gudang, produk) → validasi → update saldo → insert `stock_movements`.
+Pelanggaran aturan melempar `App\Exceptions\StockException` (pesan Indonesia siap tampil); tangkap di controller → error validasi. Ledger immutable (model menolak update/delete).
 
-Di dalamnya: `DB::transaction` → `lockForUpdate` baris `stock_balances` → validasi stok minus → insert `stock_movements` → update `stock_balances`.
+| Method | Kegunaan |
+|---|---|
+| `receive(warehouseId, Product, qty, MovementType, ?reference, batchNo:, expiredAt:, locationId:, unitCost:, supplierId:, movedAt:, notes:)` | Stok masuk (qty > 0). Batch dicari/dibuat lewat `resolveBatch` (track_batch → batchNo wajib, track_expiry → expiredAt wajib). |
+| `issue(warehouseId, Product, qty, MovementType, ?reference, batchId:, locationId:, movedAt:, notes:)` → `Collection<StockMovement>` | Stok keluar (qty > 0). Tanpa batchId = alokasi **FEFO** (expired terdekat, lalu FIFO) lintas batch/lokasi; satu movement per baris saldo. Batch expired ditolak kecuali `MovementType::allowsExpiredOut()` (write_off, opname, transfer_out). Qty yang direservasi tidak ikut tersedia. |
+| `move(warehouseId, product, ±qty, MovementType, ?reference, batchId, locationId, unitCost, movedAt, notes)` | Level rendah: satu baris saldo, tanpa pemilihan batch (dipakai receive/issue; opname boleh langsung untuk selisih per batch/lokasi). |
+| `reserve(warehouseId, Product, qty, ?batchId)` / `release(...)` | Ubah `qty_reserved` (tanpa ledger), dicek terhadap stok tersedia. |
+| `batchesFor(warehouseId, productId)` | Saldo per batch urut FEFO untuk dropdown/saran (tanpa lock). |
+| `resolveBatch(Product, batchNo, expiredAt, supplierId)` | Cari/buat batch; tolak nomor batch sama dengan expired berbeda. |
+
+Stok minus ditolak kecuali `warehouses.allow_negative_stock`. Pemakaian di fase berikut (bungkus satu dokumen dalam satu `DB::transaction` agar gagal satu = batal semua):
+- **Transfer (Fase 3)**: kirim → `issue(from, …, TransferOut, $transfer, batchId:)`; terima → `receive(to, …, TransferIn, $transfer, batchNo: $batch->batch_no, expiredAt: $batch->expired_at)`.
+- **Opname (Fase 3)**: selisih per baris → `move(…, ±selisih, Opname, $opname, batchId, locationId)`.
+- **Penerimaan PO (Fase 4)**: `receive(…, PurchaseReceipt, $gr, batchNo:, expiredAt:, unitCost: harga PO / konversi, supplierId:)`.
+- **SO (Fase 4)**: approved → `reserve()`; batal → `release()`; pengiriman → `release()` lalu `issue(…, SalesDelivery, $delivery, batchId:)`.
+- Dokumen manual Stok Masuk/Keluar: `App\Services\StockAdjustmentService` (`save` draft, `post`, `cancel`); Fase 5 menambah langkah approval sebelum `post`.
 
 ## Konvensi API (`/api/v1`)
 
