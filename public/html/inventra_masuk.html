@@ -1,0 +1,286 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk — Inventra</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1E40AF',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EFF6FF',
+        'on-primary-container': '#1E3A8A',
+        'secondary': '#0D9488',
+        'on-secondary': '#1D1D1D',
+        'secondary-container': '#F0FDFA',
+        'on-secondary-container': '#115E59',
+        'background': '#F8FAFC',
+        'on-background': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'surface-container-high': '#E2E8F0',
+        'on-surface-variant': '#475569',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'muted': '#64748B',
+        'status-approved': '#15803D',
+        'status-approved-bg': '#DCFCE7',
+        'on-status-approved': '#EFF4F1',
+        'status-pending': '#B45309',
+        'status-pending-bg': '#FEF3C7',
+        'on-status-pending': '#F6F2EF',
+        'status-rejected': '#B91C1C',
+        'status-rejected-bg': '#FEE2E2',
+        'on-status-rejected': '#E6D3D3',
+        'badge-danger': '#DC2626',
+        'on-badge-danger': '#FFFFFF',
+        'status-progress': '#1D4ED8',
+        'status-progress-bg': '#DBEAFE',
+        'on-status-progress': '#CDD4E5',
+        'status-draft': '#475569',
+        'status-draft-bg': '#F1F5F9',
+        'on-status-draft': '#C4C8CD',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'headline-sm': ['15px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.03em', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .ms-18 { font-size: 18px; }
+    .ms-20 { font-size: 20px; }
+    .shadow-subtle { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+    .shadow-card { box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06); }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[1024px] grid grid-cols-1 lg:grid-cols-12" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Left Side Brand Panel -->
+    <aside class="lg:col-span-5 bg-gradient-to-br from-primary to-on-primary-container text-on-primary p-10 flex flex-col justify-between relative overflow-hidden">
+      <!-- Subtle Geometric Grid Backdrop -->
+      <svg class="absolute inset-0 w-full h-full opacity-10 pointer-events-none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="grid-pattern" width="40" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 40 0 L 0 0 0 40" fill="none" stroke="currentColor" stroke-width="1"></path>
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#grid-pattern)"></rect>
+      </svg>
+
+      <!-- Brand Logo -->
+      <div class="relative z-10 flex items-center gap-3">
+        <div class="w-10 h-10 rounded bg-surface text-primary flex items-center justify-center shadow-subtle shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path>
+            <path d="m3.3 7 8.7 5 8.7-5"></path>
+            <path d="M12 22V12"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-headline text-headline-md text-on-primary leading-tight" data-design-text-token="headline-md">Inventra</span>
+          <span class="font-label text-label-sm text-primary-container leading-tight" data-design-text-token="label-sm">Sistem Manajemen Inventori</span>
+        </div>
+      </div>
+
+      <!-- Tagline & Subtle Warehouse / Boxes Illustration -->
+      <div class="relative z-10 flex flex-col gap-8 my-auto py-8">
+        <div class="flex flex-col gap-3">
+          <h1 class="font-headline text-headline-lg text-on-primary text-balance" data-design-text-token="headline-lg">
+            Kelola stok multi cabang &amp; gudang dalam satu sistem
+          </h1>
+          <p class="font-body text-body-md text-primary-container text-pretty max-w-md" data-design-text-token="body-md">
+            Pantau posisi persediaan, proses approval lintas cabang, hingga pelacakan barang masuk dan keluar secara akurat.
+          </p>
+        </div>
+
+        <!-- Subtle Warehouse & Boxes Illustration -->
+        <div class="w-full max-w-sm" aria-hidden="true">
+          <svg viewBox="0 0 360 210" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-auto">
+            <!-- Base Floor Line -->
+            <line x1="16" y1="190" x2="344" y2="190" stroke="#EFF6FF" stroke-opacity="0.35" stroke-width="2" stroke-linecap="round"></line>
+
+            <!-- Warehouse Building Frame -->
+            <path d="M40 190V82L180 28L320 82V190" stroke="#EFF6FF" stroke-opacity="0.3" stroke-width="2" stroke-linejoin="round"></path>
+            <path d="M68 92H292" stroke="#EFF6FF" stroke-opacity="0.2" stroke-width="1.5" stroke-dasharray="4 4"></path>
+
+            <!-- Left Storage Rack -->
+            <rect x="64" y="102" width="104" height="88" rx="4" stroke="#EFF6FF" stroke-opacity="0.35" stroke-width="1.5" fill="#FFFFFF" fill-opacity="0.04"></rect>
+            <line x1="64" y1="146" x2="168" y2="146" stroke="#EFF6FF" stroke-opacity="0.35" stroke-width="1.5"></line>
+
+            <!-- Boxes on Rack -->
+            <rect x="76" y="114" width="34" height="26" rx="3" fill="#FFFFFF" fill-opacity="0.18" stroke="#EFF6FF" stroke-opacity="0.5" stroke-width="1.5"></rect>
+            <line x1="88" y1="114" x2="88" y2="123" stroke="#EFF6FF" stroke-opacity="0.6" stroke-width="1.5"></line>
+            <rect x="118" y="118" width="38" height="22" rx="3" fill="#0D9488" fill-opacity="0.55" stroke="#F0FDFA" stroke-opacity="0.6" stroke-width="1.5"></rect>
+
+            <rect x="76" y="156" width="42" height="28" rx="3" fill="#FFFFFF" fill-opacity="0.14" stroke="#EFF6FF" stroke-opacity="0.45" stroke-width="1.5"></rect>
+            <rect x="124" y="160" width="32" height="24" rx="3" fill="#FFFFFF" fill-opacity="0.22" stroke="#EFF6FF" stroke-opacity="0.55" stroke-width="1.5"></rect>
+
+            <!-- Foreground Stacked Pallets & Boxes (Right) -->
+            <rect x="196" y="178" width="112" height="8" rx="2" fill="#FFFFFF" fill-opacity="0.25"></rect>
+            <rect x="202" y="138" width="48" height="36" rx="4" fill="#FFFFFF" fill-opacity="0.2" stroke="#EFF6FF" stroke-opacity="0.65" stroke-width="1.5"></rect>
+            <line x1="220" y1="138" x2="220" y2="150" stroke="#EFF6FF" stroke-opacity="0.7" stroke-width="1.5"></line>
+            <rect x="256" y="144" width="44" height="30" rx="4" fill="#0D9488" fill-opacity="0.65" stroke="#F0FDFA" stroke-opacity="0.75" stroke-width="1.5"></rect>
+
+            <!-- Top Stacked Box -->
+            <rect x="224" y="98" width="46" height="34" rx="4" fill="#FFFFFF" fill-opacity="0.26" stroke="#EFF6FF" stroke-opacity="0.75" stroke-width="1.5"></rect>
+            <line x1="242" y1="98" x2="242" y2="110" stroke="#EFF6FF" stroke-opacity="0.8" stroke-width="1.5"></line>
+
+            <!-- Subtle Verification Check Badge -->
+            <circle cx="294" cy="96" r="14" fill="#0D9488" stroke="#F0FDFA" stroke-width="1.5"></circle>
+            <path d="M288 96L292 100L300 92" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Brand Panel Footer Note -->
+      <div class="relative z-10 flex items-center gap-4 text-primary-container">
+        <span class="font-label text-label-md" data-design-text-token="label-md">Multi-Cabang</span>
+        <span aria-hidden="true">•</span>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Multi-Gudang</span>
+        <span aria-hidden="true">•</span>
+        <span class="font-label text-label-md" data-design-text-token="label-md">Real-Time</span>
+      </div>
+    </aside>
+
+    <!-- Right Side Centered Login Card -->
+    <main class="lg:col-span-7 bg-background p-8 flex flex-col items-center justify-between min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="w-full" aria-hidden="true"></div>
+
+      <!-- Login Card -->
+      <section aria-label="Formulir masuk" class="w-full max-w-md bg-surface rounded-lg border border-outline-variant shadow-card p-8 flex flex-col gap-6">
+        <div class="flex flex-col gap-1.5">
+          <!-- COMPONENT: typography-display -->
+          <h2 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface">Masuk</h2>
+          <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+            Masukkan kredensial akun Anda untuk mengakses dashboard Inventra.
+          </p>
+        </div>
+
+        <form id="login-form" action="#" method="post" class="flex flex-col gap-4">
+          <!-- Email Field -->
+          <!-- COMPONENT: input-field-text -->
+          <label data-component-id="input-field-text" data-component-type="input-field" data-component-variant="text" class="flex flex-col gap-1.5">
+            <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Email</span>
+            <input id="email-input" type="email" name="email" autocomplete="email" required placeholder="nama@perusahaan.co.id" class="w-full px-3 py-2 rounded border border-outline bg-surface text-body-sm text-on-surface placeholder:text-muted focus:border-primary focus:ring-1 focus:ring-primary">
+          </label>
+
+          <!-- Password Field with Show/Hide Toggle -->
+          <div class="flex flex-col gap-1.5">
+            <label for="password-input" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Password</label>
+            <div class="relative flex items-center">
+              <input id="password-input" type="password" name="password" autocomplete="current-password" required placeholder="Masukkan password" class="w-full pl-3 pr-10 py-2 rounded border border-outline bg-surface text-body-sm text-on-surface placeholder:text-muted focus:border-primary focus:ring-1 focus:ring-primary">
+              <button id="toggle-password" type="button" aria-label="Tampilkan atau sembunyikan password" aria-pressed="false" class="absolute right-2 inline-flex items-center justify-center w-7 h-7 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+                <span id="toggle-password-icon" class="material-symbols-outlined ms-18" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Remember Me & Forgot Password -->
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" name="remember" class="w-4 h-4 rounded-sm border-outline text-primary focus:ring-primary">
+              <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Ingat saya</span>
+            </label>
+            <a href="#" class="font-label text-label-md text-primary hover:underline" data-design-text-token="label-md">Lupa password?</a>
+          </div>
+
+          <!-- Primary Full-Width Submit Button -->
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary shadow-subtle hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-colors duration-state-change">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Masuk</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Footer with Version Number -->
+      <footer class="w-full text-center pt-6">
+        <p class="font-label text-label-sm text-muted" data-design-text-token="label-sm">
+          © 2026 Inventra. Seluruh hak cipta dilindungi. • Versi 2.4.0
+        </p>
+      </footer>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      var passwordInput = document.getElementById('password-input');
+      var toggleBtn = document.getElementById('toggle-password');
+      var toggleIcon = document.getElementById('toggle-password-icon');
+
+      toggleBtn.addEventListener('click', function () {
+        var isPassword = passwordInput.type === 'password';
+        passwordInput.type = isPassword ? 'text' : 'password';
+        toggleBtn.setAttribute('aria-pressed', String(isPassword));
+        toggleIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+      });
+    })();
+  </script>
+
+
+</body></html>

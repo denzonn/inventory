@@ -1,0 +1,1072 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Approval — Inventra</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1E40AF',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EFF6FF',
+        'on-primary-container': '#1E3A8A',
+        'secondary': '#0D9488',
+        'on-secondary': '#1D1D1D',
+        'secondary-container': '#F0FDFA',
+        'on-secondary-container': '#115E59',
+        'background': '#F8FAFC',
+        'on-background': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'surface-container-high': '#E2E8F0',
+        'on-surface-variant': '#475569',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'muted': '#64748B',
+        'status-approved': '#15803D',
+        'status-approved-bg': '#DCFCE7',
+        'on-status-approved': '#EFF4F1',
+        'status-pending': '#B45309',
+        'status-pending-bg': '#FEF3C7',
+        'on-status-pending': '#F6F2EF',
+        'status-rejected': '#B91C1C',
+        'status-rejected-bg': '#FEE2E2',
+        'on-status-rejected': '#E6D3D3',
+        'badge-danger': '#DC2626',
+        'on-badge-danger': '#FFFFFF',
+        'status-progress': '#1D4ED8',
+        'status-progress-bg': '#DBEAFE',
+        'on-status-progress': '#CDD4E5',
+        'status-draft': '#475569',
+        'status-draft-bg': '#F1F5F9',
+        'on-status-draft': '#C4C8CD',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.02em', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.01em', fontWeight: '600' }],
+        'headline-sm': ['15px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.03em', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    .icon-14 { font-size: 14px; }
+    .icon-16 { font-size: 16px; }
+    .icon-18 { font-size: 18px; }
+    .icon-20 { font-size: 20px; }
+    .shadow-subtle { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+    .shadow-dropdown { box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08); }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div id="app-shell" class="min-h-[1024px] flex bg-background text-on-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Left Collapsible Sidebar -->
+    <aside id="sidebar" class="min-h-[1024px] w-64 shrink-0 bg-surface border-r border-outline-variant flex flex-col transition-all duration-surface-enter ease-surface-enter" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <!-- Sidebar Brand & Collapse Toggle -->
+      <div class="h-16 px-4 border-b border-outline-variant flex items-center justify-between gap-2 shrink-0">
+        <a href="#" class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded bg-primary text-on-primary flex items-center justify-center shrink-0 shadow-subtle">
+            <span class="material-symbols-outlined icon-18" aria-hidden="true">inventory_2</span>
+          </div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span class="font-headline text-headline-sm text-on-surface leading-tight" data-design-text-token="headline-sm">Inventra</span>
+            <span class="font-label text-label-sm text-on-secondary-container leading-tight" data-design-text-token="label-sm">Sistem Inventori</span>
+          </div>
+        </a>
+        <button id="sidebar-toggle" type="button" aria-label="Perkecil atau perluas sidebar" aria-expanded="true" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="inline-flex items-center justify-center w-9 h-9 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change shrink-0">
+          <span id="sidebar-toggle-icon" class="material-symbols-outlined icon-18" aria-hidden="true">dock_to_left</span>
+        </button>
+      </div>
+
+      <!-- Navigation Menu -->
+      <nav aria-label="Navigasi utama" class="flex-1 overflow-y-auto px-3 py-4 flex flex-col gap-3">
+
+        <!-- Dashboard -->
+        <div class="flex flex-col gap-0.5">
+          <a href="#" data-nav-item="Dashboard" data-nav-group="Beranda" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label font-label text-label-lg truncate" data-design-text-token="label-lg">Dashboard</span>
+          </a>
+        </div>
+
+        <!-- Master Data -->
+        <div class="flex flex-col gap-1" data-menu-group>
+          <button type="button" class="group-toggle flex items-center justify-between px-3 py-1.5 rounded text-muted hover:text-on-surface transition-colors duration-state-change" aria-expanded="true">
+            <span class="sidebar-label font-label text-label-sm uppercase tracking-wider" data-design-text-token="label-sm">Master Data</span>
+            <span class="sidebar-label material-symbols-outlined icon-16 transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+          </button>
+          <div class="group-items flex flex-col gap-0.5 border-l border-outline-variant ml-4 pl-2">
+            <a href="#" data-nav-item="Cabang" data-nav-group="Master Data" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">store</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Cabang</span>
+            </a>
+            <a href="#" data-nav-item="Gudang" data-nav-group="Master Data" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">warehouse</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Gudang</span>
+            </a>
+            <a href="#" data-nav-item="Produk" data-nav-group="Master Data" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">package_2</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Produk</span>
+            </a>
+            <a href="#" data-nav-item="Kategori &amp; Satuan" data-nav-group="Master Data" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">category</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Kategori &amp; Satuan</span>
+            </a>
+            <a href="#" data-nav-item="Supplier" data-nav-group="Master Data" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">local_shipping</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Supplier</span>
+            </a>
+            <a href="#" data-nav-item="Customer" data-nav-group="Master Data" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">groups</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Customer</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Persediaan -->
+        <div class="flex flex-col gap-1" data-menu-group>
+          <button type="button" class="group-toggle flex items-center justify-between px-3 py-1.5 rounded text-muted hover:text-on-surface transition-colors duration-state-change" aria-expanded="true">
+            <span class="sidebar-label font-label text-label-sm uppercase tracking-wider" data-design-text-token="label-sm">Persediaan</span>
+            <span class="sidebar-label material-symbols-outlined icon-16 transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+          </button>
+          <div class="group-items flex flex-col gap-0.5 border-l border-outline-variant ml-4 pl-2">
+            <a href="#" data-nav-item="Posisi Stok" data-nav-group="Persediaan" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">inventory</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Posisi Stok</span>
+            </a>
+            <a href="#" data-nav-item="Kartu Stok" data-nav-group="Persediaan" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">list_alt</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Kartu Stok</span>
+            </a>
+            <a href="#" data-nav-item="Stok Masuk" data-nav-group="Persediaan" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">move_to_inbox</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Stok Masuk</span>
+            </a>
+            <a href="#" data-nav-item="Stok Keluar" data-nav-group="Persediaan" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">outbox</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Stok Keluar</span>
+            </a>
+            <a href="#" data-nav-item="Transfer Gudang" data-nav-group="Persediaan" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">swap_horiz</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Transfer Gudang</span>
+            </a>
+            <a href="#" data-nav-item="Stock Opname" data-nav-group="Persediaan" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">fact_check</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Stock Opname</span>
+            </a>
+            <a href="#" data-nav-item="Monitoring Expired" data-nav-group="Persediaan" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">event_busy</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Monitoring Expired</span>
+            </a>
+            <a href="#" data-nav-item="Cetak Label" data-nav-group="Persediaan" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">qr_code_2</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Cetak Label</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Pembelian -->
+        <div class="flex flex-col gap-1" data-menu-group>
+          <button type="button" class="group-toggle flex items-center justify-between px-3 py-1.5 rounded text-muted hover:text-on-surface transition-colors duration-state-change" aria-expanded="true">
+            <span class="sidebar-label font-label text-label-sm uppercase tracking-wider" data-design-text-token="label-sm">Pembelian</span>
+            <span class="sidebar-label material-symbols-outlined icon-16 transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+          </button>
+          <div class="group-items flex flex-col gap-0.5 border-l border-outline-variant ml-4 pl-2">
+            <a href="#" data-nav-item="Purchase Order" data-nav-group="Pembelian" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">shopping_cart</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Purchase Order</span>
+            </a>
+            <a href="#" data-nav-item="Penerimaan Barang" data-nav-group="Pembelian" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">assignment_returned</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Penerimaan Barang</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Penjualan -->
+        <div class="flex flex-col gap-1" data-menu-group>
+          <button type="button" class="group-toggle flex items-center justify-between px-3 py-1.5 rounded text-muted hover:text-on-surface transition-colors duration-state-change" aria-expanded="true">
+            <span class="sidebar-label font-label text-label-sm uppercase tracking-wider" data-design-text-token="label-sm">Penjualan</span>
+            <span class="sidebar-label material-symbols-outlined icon-16 transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+          </button>
+          <div class="group-items flex flex-col gap-0.5 border-l border-outline-variant ml-4 pl-2">
+            <a href="#" data-nav-item="Sales Order" data-nav-group="Penjualan" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">receipt_long</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Sales Order</span>
+            </a>
+            <a href="#" data-nav-item="Pengiriman" data-nav-group="Penjualan" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">delivery_truck_speed</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Pengiriman</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Approval & Laporan -->
+        <div class="flex flex-col gap-0.5 border-t border-outline-variant pt-3">
+          <a href="#" data-nav-item="Approval" data-nav-group="Operasional" class="nav-link is-active flex items-center justify-between gap-2 px-3 py-2 rounded bg-primary-container text-primary shadow-subtle transition-colors duration-state-change">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">verified_user</span>
+              <span class="sidebar-label font-label text-label-lg truncate" data-design-text-token="label-lg">Approval</span>
+            </div>
+            <!-- COMPONENT: badge-numeric -->
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" aria-label="12 menunggu persetujuan" class="sidebar-label inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-badge-danger text-on-badge-danger tabular-nums shrink-0">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">12</span>
+            </span>
+          </a>
+          <a href="#" data-nav-item="Laporan" data-nav-group="Operasional" class="nav-link flex items-center gap-2.5 px-3 py-2 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">bar_chart</span>
+            <span class="sidebar-label font-label text-label-lg" data-design-text-token="label-lg">Laporan</span>
+          </a>
+        </div>
+
+        <!-- Pengaturan -->
+        <div class="flex flex-col gap-1 border-t border-outline-variant pt-3" data-menu-group>
+          <button type="button" class="group-toggle flex items-center justify-between px-3 py-1.5 rounded text-muted hover:text-on-surface transition-colors duration-state-change" aria-expanded="true">
+            <span class="sidebar-label font-label text-label-sm uppercase tracking-wider" data-design-text-token="label-sm">Pengaturan</span>
+            <span class="sidebar-label material-symbols-outlined icon-16 transition-transform duration-state-change" aria-hidden="true">expand_more</span>
+          </button>
+          <div class="group-items flex flex-col gap-0.5 border-l border-outline-variant ml-4 pl-2">
+            <a href="#" data-nav-item="Pengguna &amp; Role" data-nav-group="Pengaturan" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">manage_accounts</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Pengguna &amp; Role</span>
+            </a>
+            <a href="#" data-nav-item="Aturan Approval" data-nav-group="Pengaturan" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">rule</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Aturan Approval</span>
+            </a>
+            <a href="#" data-nav-item="Audit Log" data-nav-group="Pengaturan" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">history</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Audit Log</span>
+            </a>
+            <a href="#" data-nav-item="Pengaturan Umum" data-nav-group="Pengaturan" class="nav-link flex items-center gap-2.5 px-2.5 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 shrink-0" aria-hidden="true">settings</span>
+              <span class="sidebar-label font-body text-body-sm" data-design-text-token="body-sm">Pengaturan Umum</span>
+            </a>
+          </div>
+        </div>
+
+      </nav>
+
+      <!-- Compact Sidebar Footer -->
+      <div class="px-4 py-3 border-t border-outline-variant bg-surface-container-low flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-2 h-2 rounded-full bg-status-approved shrink-0" aria-hidden="true"></span>
+          <span class="sidebar-label font-label text-label-sm text-on-surface-variant truncate" data-design-text-token="label-sm">Sinkronisasi Aktif</span>
+        </div>
+        <span class="sidebar-label font-mono text-mono-sm text-muted shrink-0" data-design-text-token="mono-sm">v2.4</span>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 min-w-0 flex flex-col min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+      <!-- Sticky Top Bar -->
+      <header class="sticky top-0 z-20 h-16 bg-surface border-b border-outline-variant px-4 flex items-center justify-between gap-3 shrink-0 min-w-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="relative min-w-0" data-dropdown>
+            <button type="button" id="branch-btn" aria-haspopup="listbox" aria-expanded="false" class="dropdown-trigger inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-secondary-container text-on-secondary-container border border-outline-variant hover:bg-surface-container transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 text-on-secondary-container shrink-0" aria-hidden="true">apartment</span>
+              <span id="branch-label" class="font-label text-label-md whitespace-nowrap" data-design-text-token="label-md">Cabang: Jakarta Pusat</span>
+              <span class="material-symbols-outlined icon-16 text-on-surface-variant shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+          </div>
+
+          <div class="relative min-w-0" data-dropdown>
+            <button type="button" id="warehouse-btn" aria-haspopup="listbox" aria-expanded="false" class="dropdown-trigger inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-surface text-on-surface border border-outline hover:bg-surface-container-low transition-colors duration-state-change">
+              <span class="material-symbols-outlined icon-18 text-on-surface-variant shrink-0" aria-hidden="true">warehouse</span>
+              <span id="warehouse-label" class="font-label text-label-md whitespace-nowrap" data-design-text-token="label-md">Gudang: Semua Gudang</span>
+              <span class="material-symbols-outlined icon-16 text-on-surface-variant shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5 min-w-0 shrink-0">
+          <!-- COMPONENT: input-field-icon -->
+          <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="search" class="relative flex items-center w-64">
+            <span class="font-label text-label-md sr-only" data-design-text-token="label-md">Pencarian global atau scan barcode</span>
+            <span aria-hidden="true" class="material-symbols-outlined icon-18 text-muted absolute left-3 pointer-events-none">search</span>
+            <input type="search" placeholder="Cari SKU, produk, atau barcode..." class="w-full pl-9 pr-9 py-1.5 rounded border border-outline bg-surface-container-low text-body-sm text-on-surface placeholder:text-muted focus:bg-surface focus:border-primary focus:ring-1 focus:ring-primary">
+            <span aria-hidden="true" class="material-symbols-outlined icon-18 text-on-surface-variant absolute right-3 pointer-events-none">barcode_scanner</span>
+          </label>
+
+          <button type="button" aria-label="Notifikasi: 4 belum dibaca" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="relative inline-flex items-center justify-center w-9 h-9 rounded border border-outline-variant bg-surface text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined icon-20" aria-hidden="true">notifications</span>
+            <!-- COMPONENT: badge-numeric -->
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-badge-danger text-on-badge-danger tabular-nums">
+              <span class="font-label text-label-sm" data-design-text-token="label-sm">4</span>
+            </span>
+          </button>
+
+          <div class="relative pl-2 border-l border-outline-variant shrink-0" data-dropdown>
+            <button type="button" aria-haspopup="menu" aria-expanded="false" class="dropdown-trigger inline-flex items-center gap-2 px-1.5 py-1 rounded hover:bg-surface-container-low transition-colors duration-state-change">
+              <!-- COMPONENT: avatar-initials -->
+              <div data-component-id="avatar-initials" data-component-type="avatar" data-component-variant="initials" role="img" aria-label="Budi Santoso" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary-container text-on-primary-container font-label border border-outline-variant shrink-0">
+                <span class="font-label text-label-md" data-design-text-token="label-md">BS</span>
+              </div>
+              <div class="hidden xl:flex flex-col text-left">
+                <span class="font-label text-label-md text-on-surface leading-tight" data-design-text-token="label-md">Budi Santoso</span>
+                <span class="font-label text-label-sm text-muted leading-tight" data-design-text-token="label-sm">Admin Pusat</span>
+              </div>
+              <span class="material-symbols-outlined icon-16 text-on-surface-variant shrink-0" aria-hidden="true">expand_more</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Content: Approval -->
+      <main class="flex-1 p-6 flex flex-col gap-5">
+
+        <!-- Page Header -->
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <!-- COMPONENT: breadcrumb-with-icon -->
+            <nav data-component-id="breadcrumb-with-icon" data-component-type="breadcrumb" data-component-variant="with-icon" aria-label="Breadcrumb">
+              <ol class="flex items-center gap-1.5 text-body-sm">
+                <li class="flex items-center gap-1.5">
+                  <a href="#" class="inline-flex items-center gap-1 text-on-surface-variant hover:text-primary transition-colors duration-state-change">
+                    <span class="material-symbols-outlined icon-16" aria-hidden="true">home</span>
+                    <span class="font-body text-body-sm" data-design-text-token="body-sm">Beranda</span>
+                  </a>
+                  <span class="material-symbols-outlined icon-14 text-muted" aria-hidden="true">chevron_right</span>
+                </li>
+                <li aria-current="page" class="text-on-surface font-medium">
+                  <span class="font-label text-label-md" data-design-text-token="label-md">Approval</span>
+                </li>
+              </ol>
+            </nav>
+            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Approval</h1>
+            <p class="font-body text-body-sm text-on-surface-variant text-pretty" data-design-text-token="body-sm">
+              Tinjau dan proses pengajuan dokumen operasional lintas cabang yang memerlukan persetujuan Anda.
+            </p>
+          </div>
+        </div>
+
+        <!-- Tabs & Filter Chips Card -->
+        <section class="bg-surface border border-outline-variant rounded-lg shadow-subtle px-4 pt-3 pb-3.5 flex flex-col gap-3">
+          <!-- Status Tabs -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant pb-2.5">
+            <div class="flex items-center gap-1.5" role="tablist" aria-label="Status approval">
+              <button type="button" role="tab" aria-selected="true" data-tab="pending" class="approval-tab inline-flex items-center gap-2 px-3 py-1.5 rounded bg-primary-container text-primary transition-colors duration-state-change">
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Menunggu Saya</span>
+                <span class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-badge-danger text-on-badge-danger tabular-nums">
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">12</span>
+                </span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-tab="processed" class="approval-tab inline-flex items-center gap-2 px-3 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Sudah Saya Proses</span>
+                <span class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-surface-container text-on-surface-variant tabular-nums">
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">28</span>
+                </span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-tab="all" class="approval-tab inline-flex items-center gap-2 px-3 py-1.5 rounded text-on-surface-variant hover:bg-surface-container hover:text-on-surface transition-colors duration-state-change">
+                <span class="font-label text-label-lg" data-design-text-token="label-lg">Semua</span>
+                <span class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-surface-container text-on-surface-variant tabular-nums">
+                  <span class="font-label text-label-sm" data-design-text-token="label-sm">40</span>
+                </span>
+              </button>
+            </div>
+
+            <span class="font-body text-body-sm text-muted tabular-nums" id="list-summary-text" data-design-text-token="body-sm">
+              Menampilkan 5 dokumen prioritas
+            </span>
+          </div>
+
+          <!-- Filter Chips -->
+          <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter jenis dokumen">
+            <span class="font-label text-label-md text-on-surface-variant mr-1" data-design-text-token="label-md">Jenis Dokumen:</span>
+            <button type="button" data-type-filter="ALL" class="type-chip inline-flex items-center px-3 py-1 rounded-full bg-primary text-on-primary border border-primary transition-colors duration-state-change">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Semua</span>
+            </button>
+            <button type="button" data-type-filter="PO" class="type-chip inline-flex items-center px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant border border-outline hover:bg-surface-container transition-colors duration-state-change">
+              <span class="font-label text-label-md" data-design-text-token="label-md">PO</span>
+            </button>
+            <button type="button" data-type-filter="SO" class="type-chip inline-flex items-center px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant border border-outline hover:bg-surface-container transition-colors duration-state-change">
+              <span class="font-label text-label-md" data-design-text-token="label-md">SO</span>
+            </button>
+            <button type="button" data-type-filter="Transfer" class="type-chip inline-flex items-center px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant border border-outline hover:bg-surface-container transition-colors duration-state-change">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Transfer</span>
+            </button>
+            <button type="button" data-type-filter="Stok Masuk" class="type-chip inline-flex items-center px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant border border-outline hover:bg-surface-container transition-colors duration-state-change">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Stok Masuk</span>
+            </button>
+            <button type="button" data-type-filter="Stok Keluar" class="type-chip inline-flex items-center px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant border border-outline hover:bg-surface-container transition-colors duration-state-change">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Stok Keluar</span>
+            </button>
+            <button type="button" data-type-filter="Opname" class="type-chip inline-flex items-center px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant border border-outline hover:bg-surface-container transition-colors duration-state-change">
+              <span class="font-label text-label-md" data-design-text-token="label-md">Opname</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Two-Pane Workspace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+          <!-- Left Pane: Pending Documents List -->
+          <section aria-label="Daftar dokumen menunggu persetujuan" class="lg:col-span-5 flex flex-col gap-3" id="doc-list">
+
+            <!-- Item 1 (Selected) -->
+            <button type="button" data-doc-id="PO-0021" data-doc-type="PO" data-doc-status="pending" class="doc-item text-left w-full bg-surface border-2 border-primary rounded-lg p-4 shadow-subtle flex flex-col gap-3 transition-colors duration-state-change">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container shrink-0">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">PO</span>
+                  </span>
+                  <span class="font-mono text-mono-sm text-on-surface truncate" data-design-text-token="mono-sm">PO/JKT/2026/12/0021</span>
+                </div>
+                <span class="font-body text-body-sm text-muted whitespace-nowrap tabular-nums" data-design-text-token="body-sm">2 jam lalu</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-secondary-container text-on-secondary-container shrink-0">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">RP</span>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Rizky Pratama</span>
+                    <span class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Cabang Jakarta Pusat</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end shrink-0">
+                  <span class="font-label text-label-lg text-on-surface tabular-nums" data-design-text-token="label-lg">Rp 18.450.000</span>
+                  <span class="font-label text-label-sm text-status-pending tabular-nums" data-design-text-token="label-sm">Level 2 dari 2</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Item 2 -->
+            <button type="button" data-doc-id="SO-0048" data-doc-type="SO" data-doc-status="pending" class="doc-item text-left w-full bg-surface border border-outline-variant hover:border-outline rounded-lg p-4 shadow-subtle flex flex-col gap-3 transition-colors duration-state-change">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container shrink-0">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">SO</span>
+                  </span>
+                  <span class="font-mono text-mono-sm text-on-surface truncate" data-design-text-token="mono-sm">SO/SBY/2026/12/0048</span>
+                </div>
+                <span class="font-body text-body-sm text-muted whitespace-nowrap tabular-nums" data-design-text-token="body-sm">3 jam lalu</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary-container text-on-primary-container shrink-0">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">DL</span>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Dewi Lestari</span>
+                    <span class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Cabang Surabaya</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end shrink-0">
+                  <span class="font-label text-label-lg text-on-surface tabular-nums" data-design-text-token="label-lg">Rp 24.900.000</span>
+                  <span class="font-label text-label-sm text-status-pending tabular-nums" data-design-text-token="label-sm">Level 1 dari 2</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Item 3 -->
+            <button type="button" data-doc-id="OPN-0003" data-doc-type="Opname" data-doc-status="pending" class="doc-item text-left w-full bg-surface border border-outline-variant hover:border-outline rounded-lg p-4 shadow-subtle flex flex-col gap-3 transition-colors duration-state-change">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-status-pending-bg text-status-pending shrink-0">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Opname</span>
+                  </span>
+                  <span class="font-mono text-mono-sm text-on-surface truncate" data-design-text-token="mono-sm">OPN/JKT/2026/12/0003</span>
+                </div>
+                <span class="font-body text-body-sm text-muted whitespace-nowrap tabular-nums" data-design-text-token="body-sm">5 jam lalu</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-status-progress-bg text-status-progress shrink-0">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">AW</span>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Andi Wijaya</span>
+                    <span class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Cabang Jakarta Pusat</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end shrink-0">
+                  <span class="font-label text-label-lg text-status-rejected tabular-nums" data-design-text-token="label-lg">-Rp 1.420.000</span>
+                  <span class="font-label text-label-sm text-status-pending tabular-nums" data-design-text-token="label-sm">Level 1 dari 1</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Item 4 -->
+            <button type="button" data-doc-id="TRF-0015" data-doc-type="Transfer" data-doc-status="pending" class="doc-item text-left w-full bg-surface border border-outline-variant hover:border-outline rounded-lg p-4 shadow-subtle flex flex-col gap-3 transition-colors duration-state-change">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-status-progress-bg text-status-progress shrink-0">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Transfer</span>
+                  </span>
+                  <span class="font-mono text-mono-sm text-on-surface truncate" data-design-text-token="mono-sm">TRF/BDG/2026/12/0015</span>
+                </div>
+                <span class="font-body text-body-sm text-muted whitespace-nowrap tabular-nums" data-design-text-token="body-sm">Kemarin</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-surface-container text-on-surface-variant shrink-0">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">HS</span>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Hendra Saputra</span>
+                    <span class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Cabang Bandung</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end shrink-0">
+                  <span class="font-label text-label-lg text-on-surface tabular-nums" data-design-text-token="label-lg">Rp 8.750.000</span>
+                  <span class="font-label text-label-sm text-status-pending tabular-nums" data-design-text-token="label-sm">Level 1 dari 2</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Item 5 -->
+            <button type="button" data-doc-id="OUT-0009" data-doc-type="Stok Keluar" data-doc-status="pending" class="doc-item text-left w-full bg-surface border border-outline-variant hover:border-outline rounded-lg p-4 shadow-subtle flex flex-col gap-3 transition-colors duration-state-change">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-status-rejected-bg text-status-rejected shrink-0">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Stok Keluar</span>
+                  </span>
+                  <span class="font-mono text-mono-sm text-on-surface truncate" data-design-text-token="mono-sm">OUT/JKT/2026/12/0009</span>
+                </div>
+                <span class="font-body text-body-sm text-muted whitespace-nowrap tabular-nums" data-design-text-token="body-sm">Kemarin</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-secondary-container text-on-secondary-container shrink-0">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">NF</span>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Nadia Fauziah</span>
+                    <span class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Cabang Jakarta Pusat</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end shrink-0">
+                  <span class="font-label text-label-lg text-on-surface tabular-nums" data-design-text-token="label-lg">Rp 3.150.000</span>
+                  <span class="font-label text-label-sm text-status-pending tabular-nums" data-design-text-token="label-sm">Level 1 dari 1</span>
+                </div>
+              </div>
+            </button>
+
+            <!-- Item 6 (Processed example, hidden in pending tab) -->
+            <button type="button" data-doc-id="IN-0034" data-doc-type="Stok Masuk" data-doc-status="processed" hidden class="doc-item text-left w-full bg-surface border border-outline-variant hover:border-outline rounded-lg p-4 shadow-subtle flex flex-col gap-3 transition-colors duration-state-change">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-status-approved-bg text-status-approved shrink-0">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Stok Masuk</span>
+                  </span>
+                  <span class="font-mono text-mono-sm text-on-surface truncate" data-design-text-token="mono-sm">IN/JKT/2026/12/0034</span>
+                </div>
+                <span class="font-body text-body-sm text-muted whitespace-nowrap tabular-nums" data-design-text-token="body-sm">14 Des 2026</span>
+              </div>
+
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary-container text-on-primary-container shrink-0">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">RP</span>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Rizky Pratama</span>
+                    <span class="font-body text-body-sm text-on-surface-variant truncate" data-design-text-token="body-sm">Cabang Jakarta Pusat</span>
+                  </div>
+                </div>
+                <div class="flex flex-col items-end shrink-0">
+                  <span class="font-label text-label-lg text-on-surface tabular-nums" data-design-text-token="label-lg">Rp 6.200.000</span>
+                  <span class="font-label text-label-sm text-status-approved" data-design-text-token="label-sm">Disetujui</span>
+                </div>
+              </div>
+            </button>
+
+          </section>
+
+          <!-- Right Pane: Document Preview & Approval Action -->
+          <section aria-label="Pratinjau dokumen dan persetujuan" class="lg:col-span-7 bg-surface border border-outline-variant rounded-lg shadow-subtle flex flex-col">
+
+            <!-- Preview Header Info -->
+            <div class="px-5 py-4 border-b border-outline-variant flex flex-wrap items-start justify-between gap-3">
+              <div class="flex flex-col gap-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="preview-type-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">PO</span>
+                  </span>
+                  <h2 id="preview-doc-number" class="font-headline text-headline-md text-on-surface font-mono tabular-nums" data-design-text-token="headline-md">PO/JKT/2026/12/0021</h2>
+                  <span id="preview-level-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-status-pending-bg text-status-pending">
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Menunggu Level 2 dari 2</span>
+                  </span>
+                </div>
+                <p id="preview-subtitle" class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+                  Supplier: PT Medika Jaya Abadi · Gudang Utama Jakarta · Diajukan 15 Des 2026, 15:40
+                </p>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <div class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-secondary-container text-on-secondary-container shrink-0">
+                  <span id="preview-avatar" class="font-label text-label-md" data-design-text-token="label-md">RP</span>
+                </div>
+                <div class="flex flex-col text-left">
+                  <span id="preview-requester" class="font-label text-label-md text-on-surface leading-tight" data-design-text-token="label-md">Rizky Pratama</span>
+                  <span id="preview-branch" class="font-label text-label-sm text-muted leading-tight" data-design-text-token="label-sm">Cabang Jakarta Pusat</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Items Summary Table -->
+            <div class="px-5 py-4 border-b border-outline-variant flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Ringkasan Item</h3>
+                <span id="preview-item-count" class="font-label text-label-md text-on-surface-variant tabular-nums" data-design-text-token="label-md">3 item · 550 unit</span>
+              </div>
+
+              <div class="overflow-x-auto border border-outline-variant rounded">
+                <table class="w-full text-left border-collapse">
+                  <thead class="bg-surface-container-low border-b border-outline-variant">
+                    <tr>
+                      <th class="px-3 py-2 font-label text-label-sm text-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">Produk</th>
+                      <th class="px-3 py-2 font-label text-label-sm text-on-surface-variant uppercase tracking-wider text-right" data-design-text-token="label-sm">Qty</th>
+                      <th class="px-3 py-2 font-label text-label-sm text-on-surface-variant uppercase tracking-wider text-right" data-design-text-token="label-sm">Harga</th>
+                      <th class="px-3 py-2 font-label text-label-sm text-on-surface-variant uppercase tracking-wider text-right" data-design-text-token="label-sm">Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody id="preview-items-body" class="divide-y divide-outline-variant">
+                    <tr>
+                      <td class="px-3 py-2.5">
+                        <div class="flex flex-col">
+                          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Masker Bedah 3-Ply</span>
+                          <span class="font-mono text-mono-sm text-muted" data-design-text-token="mono-sm">SKU-MED-0104</span>
+                        </div>
+                      </td>
+                      <td class="px-3 py-2.5 text-right font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">300 Box</td>
+                      <td class="px-3 py-2.5 text-right font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">Rp 32.000</td>
+                      <td class="px-3 py-2.5 text-right font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">Rp 9.600.000</td>
+                    </tr>
+                    <tr>
+                      <td class="px-3 py-2.5">
+                        <div class="flex flex-col">
+                          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Sarung Tangan Nitril M</span>
+                          <span class="font-mono text-mono-sm text-muted" data-design-text-token="mono-sm">SKU-MED-0219</span>
+                        </div>
+                      </td>
+                      <td class="px-3 py-2.5 text-right font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">150 Box</td>
+                      <td class="px-3 py-2.5 text-right font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">Rp 41.000</td>
+                      <td class="px-3 py-2.5 text-right font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">Rp 6.150.000</td>
+                    </tr>
+                    <tr>
+                      <td class="px-3 py-2.5">
+                        <div class="flex flex-col">
+                          <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Alkohol Swab 70%</span>
+                          <span class="font-mono text-mono-sm text-muted" data-design-text-token="mono-sm">SKU-MED-0308</span>
+                        </div>
+                      </td>
+                      <td class="px-3 py-2.5 text-right font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">100 Box</td>
+                      <td class="px-3 py-2.5 text-right font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">Rp 27.000</td>
+                      <td class="px-3 py-2.5 text-right font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">Rp 2.700.000</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Total Summary Row -->
+              <div class="flex flex-wrap items-center justify-between gap-2 bg-surface-container-low border border-outline-variant rounded px-3.5 py-2.5">
+                <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Total Nilai Dokumen (termasuk PPN)</span>
+                <span id="preview-total" class="font-headline text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">Rp 18.450.000</span>
+              </div>
+            </div>
+
+            <!-- Attachments & Previous Approvals Timeline -->
+            <div class="px-5 py-4 border-b border-outline-variant grid grid-cols-1 md:grid-cols-2 gap-5">
+              <!-- Attachments -->
+              <div class="flex flex-col gap-2.5">
+                <h3 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Lampiran</h3>
+                <div class="flex flex-col gap-2" id="preview-attachments">
+                  <a href="#" class="flex items-center justify-between gap-2 px-3 py-2 rounded border border-outline-variant bg-surface-container-low hover:bg-surface-container transition-colors duration-state-change">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="material-symbols-outlined icon-18 text-primary shrink-0" aria-hidden="true">description</span>
+                      <div class="flex flex-col min-w-0">
+                        <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Penawaran_Medika_Jaya.pdf</span>
+                        <span class="font-body text-body-sm text-muted tabular-nums" data-design-text-token="body-sm">420 KB</span>
+                      </div>
+                    </div>
+                    <span class="material-symbols-outlined icon-16 text-on-surface-variant shrink-0" aria-hidden="true">open_in_new</span>
+                  </a>
+                  <a href="#" class="flex items-center justify-between gap-2 px-3 py-2 rounded border border-outline-variant bg-surface-container-low hover:bg-surface-container transition-colors duration-state-change">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="material-symbols-outlined icon-18 text-primary shrink-0" aria-hidden="true">receipt</span>
+                      <div class="flex flex-col min-w-0">
+                        <span class="font-label text-label-md text-on-surface truncate" data-design-text-token="label-md">Rekap_Stok_Menipis_Des.xlsx</span>
+                        <span class="font-body text-body-sm text-muted tabular-nums" data-design-text-token="body-sm">185 KB</span>
+                      </div>
+                    </div>
+                    <span class="material-symbols-outlined icon-16 text-on-surface-variant shrink-0" aria-hidden="true">open_in_new</span>
+                  </a>
+                </div>
+              </div>
+
+              <!-- Previous Approvals Timeline -->
+              <div class="flex flex-col gap-2.5">
+                <h3 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Riwayat Approval</h3>
+                <ol class="flex flex-col gap-2.5" id="preview-timeline">
+                  <li class="flex items-start gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-status-approved-bg text-status-approved inline-flex items-center justify-center shrink-0 mt-0.5">
+                      <span class="material-symbols-outlined icon-14" aria-hidden="true">check</span>
+                    </span>
+                    <div class="flex flex-col gap-0.5 min-w-0">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Level 1 · Andi Wijaya</span>
+                        <span class="font-label text-label-sm text-status-approved" data-design-text-token="label-sm">Disetujui</span>
+                      </div>
+                      <span class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">&#34;Stok masker gudang utama menipis, lanjutkan.&#34;</span>
+                      <span class="font-body text-body-sm text-muted tabular-nums" data-design-text-token="body-sm">15 Des 2026, 16:05</span>
+                    </div>
+                  </li>
+                  <li class="flex items-start gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-status-pending-bg text-status-pending inline-flex items-center justify-center shrink-0 mt-0.5">
+                      <span class="material-symbols-outlined icon-14" aria-hidden="true">schedule</span>
+                    </span>
+                    <div class="flex flex-col gap-0.5 min-w-0">
+                      <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Level 2 · Budi Santoso</span>
+                        <span class="font-label text-label-sm text-status-pending" data-design-text-token="label-sm">Menunggu Anda</span>
+                      </div>
+                      <span class="font-body text-body-sm text-muted" data-design-text-token="body-sm">Batas nominal PO &gt; Rp 10.000.000</span>
+                    </div>
+                  </li>
+                </ol>
+              </div>
+            </div>
+
+            <!-- Notes & Decision Buttons -->
+            <div class="px-5 py-4 flex flex-col gap-3 bg-surface-container-low rounded-b-lg">
+              <div class="flex flex-col gap-1.5">
+                <label for="approval-notes" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">
+                  Catatan Approval <span class="font-body text-body-sm text-muted" data-design-text-token="body-sm">(wajib diisi jika menolak)</span>
+                </label>
+                <textarea id="approval-notes" rows="2" placeholder="Tambahkan catatan persetujuan atau alasan penolakan..." class="w-full rounded border border-outline bg-surface px-3 py-2 font-body text-body-sm text-on-surface placeholder:text-muted focus:border-primary focus:ring-1 focus:ring-primary"></textarea>
+                <p id="reject-error" hidden class="font-label text-label-sm text-status-rejected" data-design-text-token="label-sm">
+                  Alasan penolakan wajib diisi pada kolom catatan sebelum menolak dokumen.
+                </p>
+                <p id="action-feedback" hidden class="font-label text-label-md text-status-approved" data-design-text-token="label-md"></p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-end gap-2.5 pt-1">
+                <button type="button" id="btn-reject" data-component-id="button-with-icon" data-component-type="button" data-component-variant="danger" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-badge-danger text-on-badge-danger hover:opacity-90 transition-opacity duration-state-change shadow-subtle">
+                  <span class="material-symbols-outlined icon-18" aria-hidden="true">close</span>
+                  <span class="font-label text-label-lg" data-design-text-token="label-lg">Tolak</span>
+                </button>
+                <button type="button" id="btn-approve" data-component-id="button-with-icon" data-component-type="button" data-component-variant="approved" class="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-status-approved text-on-primary hover:opacity-95 transition-opacity duration-state-change shadow-subtle">
+                  <span class="material-symbols-outlined icon-18" aria-hidden="true">check</span>
+                  <span class="font-label text-label-lg" data-design-text-token="label-lg">Setujui</span>
+                </button>
+              </div>
+            </div>
+
+          </section>
+
+        </div>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const sidebar = document.getElementById('sidebar');
+      const sidebarToggle = document.getElementById('sidebar-toggle');
+      const sidebarToggleIcon = document.getElementById('sidebar-toggle-icon');
+      let collapsed = false;
+
+      if (sidebarToggle) {
+        sidebarToggle.addEventListener('click', function () {
+          collapsed = !collapsed;
+          sidebar.classList.toggle('w-64', !collapsed);
+          sidebar.classList.toggle('w-16', collapsed);
+          sidebar.querySelectorAll('.sidebar-label').forEach(function (el) {
+            el.hidden = collapsed;
+          });
+          sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+          sidebarToggleIcon.textContent = collapsed ? 'dock_to_right' : 'dock_to_left';
+        });
+      }
+
+      document.querySelectorAll('.group-toggle').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const group = btn.closest('[data-menu-group]');
+          const items = group.querySelector('.group-items');
+          const expanded = btn.getAttribute('aria-expanded') === 'true';
+          btn.setAttribute('aria-expanded', String(!expanded));
+          items.hidden = expanded;
+        });
+      });
+
+      const docsData = {
+        'PO-0021': {
+          type: 'PO',
+          number: 'PO/JKT/2026/12/0021',
+          levelBadge: 'Menunggu Level 2 dari 2',
+          subtitle: 'Supplier: PT Medika Jaya Abadi · Gudang Utama Jakarta · Diajukan 15 Des 2026, 15:40',
+          avatar: 'RP',
+          requester: 'Rizky Pratama',
+          branch: 'Cabang Jakarta Pusat',
+          itemCount: '3 item · 550 unit',
+          total: 'Rp 18.450.000',
+          items: [
+            { name: 'Masker Bedah 3-Ply', sku: 'SKU-MED-0104', qty: '300 Box', price: 'Rp 32.000', sub: 'Rp 9.600.000' },
+            { name: 'Sarung Tangan Nitril M', sku: 'SKU-MED-0219', qty: '150 Box', price: 'Rp 41.000', sub: 'Rp 6.150.000' },
+            { name: 'Alkohol Swab 70%', sku: 'SKU-MED-0308', qty: '100 Box', price: 'Rp 27.000', sub: 'Rp 2.700.000' }
+          ]
+        },
+        'SO-0048': {
+          type: 'SO',
+          number: 'SO/SBY/2026/12/0048',
+          levelBadge: 'Menunggu Level 1 dari 2',
+          subtitle: 'Customer: RS Mitra Keluarga Surabaya · Gudang Surabaya · Diajukan 15 Des 2026, 14:20',
+          avatar: 'DL',
+          requester: 'Dewi Lestari',
+          branch: 'Cabang Surabaya',
+          itemCount: '2 item · 420 unit',
+          total: 'Rp 24.900.000',
+          items: [
+            { name: 'Hand Sanitizer Gel 500ml', sku: 'SKU-HYG-0042', qty: '220 Botol', price: 'Rp 45.000', sub: 'Rp 9.900.000' },
+            { name: 'Infus Set Dewasa', sku: 'SKU-MED-0512', qty: '200 Set', price: 'Rp 75.000', sub: 'Rp 15.000.000' }
+          ]
+        },
+        'OPN-0003': {
+          type: 'Opname',
+          number: 'OPN/JKT/2026/12/0003',
+          levelBadge: 'Menunggu Level 1 dari 1',
+          subtitle: 'Gudang Utama Jakarta · Penyesuaian Selisih Opname · Diajukan 15 Des 2026, 12:15',
+          avatar: 'AW',
+          requester: 'Andi Wijaya',
+          branch: 'Cabang Jakarta Pusat',
+          itemCount: '2 item selisih',
+          total: '-Rp 1.420.000',
+          items: [
+            { name: 'Spuit 3ml Steril', sku: 'SKU-MED-0188', qty: '-12 Box', price: 'Rp 85.000', sub: '-Rp 1.020.000' },
+            { name: 'Kasa Steril 16x16', sku: 'SKU-MED-0244', qty: '-10 Box', price: 'Rp 40.000', sub: '-Rp 400.000' }
+          ]
+        },
+        'TRF-0015': {
+          type: 'Transfer',
+          number: 'TRF/BDG/2026/12/0015',
+          levelBadge: 'Menunggu Level 1 dari 2',
+          subtitle: 'Gudang Bandung → Gudang Jakarta Selatan · Diajukan 14 Des 2026, 16:50',
+          avatar: 'HS',
+          requester: 'Hendra Saputra',
+          branch: 'Cabang Bandung',
+          itemCount: '1 item · 250 unit',
+          total: 'Rp 8.750.000',
+          items: [
+            { name: 'Masker N95 Medis', sku: 'SKU-MED-0110', qty: '250 Box', price: 'Rp 35.000', sub: 'Rp 8.750.000' }
+          ]
+        },
+        'OUT-0009': {
+          type: 'Stok Keluar',
+          number: 'OUT/JKT/2026/12/0009',
+          levelBadge: 'Menunggu Level 1 dari 1',
+          subtitle: 'Pemusnahan Barang Expired · Gudang Utama Jakarta · Diajukan 14 Des 2026, 11:10',
+          avatar: 'NF',
+          requester: 'Nadia Fauziah',
+          branch: 'Cabang Jakarta Pusat',
+          itemCount: '1 item · 70 unit',
+          total: 'Rp 3.150.000',
+          items: [
+            { name: 'Hand Sanitizer Gel 500ml (Exp)', sku: 'SKU-HYG-0042', qty: '70 Botol', price: 'Rp 45.000', sub: 'Rp 3.150.000' }
+          ]
+        },
+        'IN-0034': {
+          type: 'Stok Masuk',
+          number: 'IN/JKT/2026/12/0034',
+          levelBadge: 'Disetujui',
+          subtitle: 'Retur Pelanggan Layak Jual · Gudang Utama Jakarta · 14 Des 2026, 09:30',
+          avatar: 'RP',
+          requester: 'Rizky Pratama',
+          branch: 'Cabang Jakarta Pusat',
+          itemCount: '1 item · 100 unit',
+          total: 'Rp 6.200.000',
+          items: [
+            { name: 'Termometer Digital', sku: 'SKU-ALK-0019', qty: '100 Unit', price: 'Rp 62.000', sub: 'Rp 6.200.000' }
+          ]
+        }
+      };
+
+      let activeTab = 'pending';
+      let activeType = 'ALL';
+
+      function filterList() {
+        let visibleCount = 0;
+        document.querySelectorAll('.doc-item').forEach(function (item) {
+          const status = item.getAttribute('data-doc-status');
+          const type = item.getAttribute('data-doc-type');
+          const matchTab = activeTab === 'all' || status === activeTab;
+          const matchType = activeType === 'ALL' || type === activeType;
+          const show = matchTab && matchType;
+          item.hidden = !show;
+          if (show) visibleCount += 1;
+        });
+        const summary = document.getElementById('list-summary-text');
+        if (summary) summary.textContent = 'Menampilkan ' + visibleCount + ' dokumen';
+      }
+
+      document.querySelectorAll('.approval-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          activeTab = tab.getAttribute('data-tab');
+          document.querySelectorAll('.approval-tab').forEach(function (t) {
+            const isSel = t === tab;
+            t.setAttribute('aria-selected', String(isSel));
+            t.classList.toggle('bg-primary-container', isSel);
+            t.classList.toggle('text-primary', isSel);
+            t.classList.toggle('text-on-surface-variant', !isSel);
+          });
+          filterList();
+        });
+      });
+
+      document.querySelectorAll('.type-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          activeType = chip.getAttribute('data-type-filter');
+          document.querySelectorAll('.type-chip').forEach(function (c) {
+            const isSel = c === chip;
+            c.classList.toggle('bg-primary', isSel);
+            c.classList.toggle('text-on-primary', isSel);
+            c.classList.toggle('border-primary', isSel);
+            c.classList.toggle('bg-surface-container-low', !isSel);
+            c.classList.toggle('text-on-surface-variant', !isSel);
+            c.classList.toggle('border-outline', !isSel);
+          });
+          filterList();
+        });
+      });
+
+      function renderPreview(docId) {
+        const d = docsData[docId];
+        if (!d) return;
+        document.getElementById('preview-type-badge').querySelector('span').textContent = d.type;
+        document.getElementById('preview-doc-number').textContent = d.number;
+        document.getElementById('preview-level-badge').querySelector('span').textContent = d.levelBadge;
+        document.getElementById('preview-subtitle').textContent = d.subtitle;
+        document.getElementById('preview-avatar').textContent = d.avatar;
+        document.getElementById('preview-requester').textContent = d.requester;
+        document.getElementById('preview-branch').textContent = d.branch;
+        document.getElementById('preview-item-count').textContent = d.itemCount;
+        document.getElementById('preview-total').textContent = d.total;
+
+        const tbody = document.getElementById('preview-items-body');
+        tbody.innerHTML = d.items.map(function (it) {
+          return '<tr>' +
+            '<td class="px-3 py-2.5"><div class="flex flex-col">' +
+            '<span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">' + it.name + '</span>' +
+            '<span class="font-mono text-mono-sm text-muted" data-design-text-token="mono-sm">' + it.sku + '</span>' +
+            '</div></td>' +
+            '<td class="px-3 py-2.5 text-right font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">' + it.qty + '</td>' +
+            '<td class="px-3 py-2.5 text-right font-body text-body-sm text-on-surface tabular-nums" data-design-text-token="body-sm">' + it.price + '</td>' +
+            '<td class="px-3 py-2.5 text-right font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">' + it.sub + '</td>' +
+          '</tr>';
+        }).join('');
+
+        document.getElementById('reject-error').hidden = true;
+        document.getElementById('action-feedback').hidden = true;
+      }
+
+      document.querySelectorAll('.doc-item').forEach(function (item) {
+        item.addEventListener('click', function () {
+          document.querySelectorAll('.doc-item').forEach(function (other) {
+            const isSel = other === item;
+            other.classList.toggle('border-2', isSel);
+            other.classList.toggle('border-primary', isSel);
+            other.classList.toggle('border', !isSel);
+            other.classList.toggle('border-outline-variant', !isSel);
+          });
+          renderPreview(item.getAttribute('data-doc-id'));
+        });
+      });
+
+      const notesEl = document.getElementById('approval-notes');
+      const rejectErrorEl = document.getElementById('reject-error');
+      const feedbackEl = document.getElementById('action-feedback');
+
+      document.getElementById('btn-reject').addEventListener('click', function () {
+        if (!notesEl.value.trim()) {
+          rejectErrorEl.hidden = false;
+          feedbackEl.hidden = true;
+          notesEl.focus();
+          return;
+        }
+        rejectErrorEl.hidden = true;
+        feedbackEl.textContent = 'Dokumen ditolak dengan alasan tercatat.';
+        feedbackEl.className = 'font-label text-label-md text-status-rejected';
+        feedbackEl.hidden = false;
+      });
+
+      document.getElementById('btn-approve').addEventListener('click', function () {
+        rejectErrorEl.hidden = true;
+        feedbackEl.textContent = 'Dokumen berhasil disetujui.';
+        feedbackEl.className = 'font-label text-label-md text-status-approved';
+        feedbackEl.hidden = false;
+      });
+    })();
+  </script>
+
+
+</body></html>

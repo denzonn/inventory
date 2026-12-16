@@ -58,3 +58,34 @@ flutter test
 - Enum status pakai PHP backed enum di `app/Enums`.
 - Migrasi: satu tabel per file, foreign key eksplisit.
 - Semua aksi penting dicatat di audit log (siapa, kapan, apa).
+
+## UI Web (WAJIB)
+
+Desain final ada di [public/html/](public/html/) (hasil Stitch). **Tampilan harus sama persis** dengan file HTML-nya:
+- Salin markup & kelas Tailwind dari file desain ke Blade, lalu ganti data dummy dengan data asli (loop, `old()`, error validasi, pagination). Jangan mendesain ulang, jangan ganti kelas/warna/spacing.
+- Token desain (warna `primary`, `surface`, `status-*`, font `text-headline-lg`, `text-label-sm`, dll.) sudah ada di [resources/css/app.css](resources/css/app.css). Kelas `ms-14/16/18/20` = ukuran ikon Material Symbols.
+- App shell (sidebar + header) sudah ada di [layouts/app.blade.php](resources/views/layouts/app.blade.php). Halaman cukup `@extends('layouts.app', ['title' => ...])` dan isi `@section('content')` dengan isi `<main>` dari desain (mulai dari breadcrumb/page header). Script khusus halaman lewat `@push('scripts')`.
+- Menu sidebar aktif otomatis jika route dengan nama yang ditentukan di layout terdaftar (mis. `products.index`). Pakai nama route itu.
+- Interaktivitas (tab, modal, drawer, tambah baris item) pakai vanilla JS, mengikuti `<script>` di file desain. Jangan tambah framework JS. Grafik = HTML/CSS/SVG seperti desain.
+- Elemen yang dipakai di 2+ halaman (badge status, page header + breadcrumb, KPI card, pagination) dijadikan Blade component di `resources/views/components/`.
+- Halaman tanpa desain (mis. list Stok Masuk, list Penerimaan, list Pengiriman): ikuti pola halaman list yang paling mirip (mis. `inventra_purchase_order.html`).
+
+| Halaman | File desain |
+|---|---|
+| Login | inventra_masuk.html |
+| Dashboard | inventra_dashboard.html |
+| Cabang / Gudang / Produk / Customer / Supplier | inventra_master_cabang / _gudang / _produk / _customer / _supplier.html |
+| Tambah/Edit Produk | inventra_tambah_produk.html |
+| Detail Supplier | inventra_detail_supplier.html |
+| Kategori & Satuan | inventra_kategori_satuan.html |
+| Posisi Stok / Kartu Stok | inventra_posisi_stok / inventra_kartu_stok.html |
+| Stok Masuk / Keluar (form) | inventra_stok_masuk_baru / inventra_stok_keluar_baru.html |
+| Transfer (list / detail) | inventra_transfer_gudang / inventra_detail_transfer_*.html |
+| Stock Opname (list / detail) | inventra_stock_opname / inventra_opname_*.html |
+| Monitoring Expired / Cetak Label | inventra_monitoring_expired / inventra_cetak_label.html |
+| PO (list / form / detail) | inventra_purchase_order / inventra_buat_purchase_order / inventra_detail_po_*.html |
+| Penerimaan Barang | inventra_penerimaan_barang.html |
+| SO (list / form / detail) | inventra_sales_order / inventra_buat_sales_order / inventra_detail_so_*.html |
+| Approval / Aturan Approval | inventra_approval / inventra_aturan_approval.html |
+| Laporan (hub / mutasi stok) | inventra_laporan / inventra_laporan_mutasi_stok.html |
+| Pengguna & Role / Audit Log / Pengaturan Umum | inventra_pengguna_role / inventra_audit_log / inventra_pengaturan_umum.html |
